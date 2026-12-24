@@ -1,5 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { isReversed, throwsOf } from './ledger';
 import { apply } from './reducer';
 import { memberStatus, periodSummary, reconcile } from './status';
 import { anyGroup, anyStep, start, toBody } from './sample/anyEvents';
@@ -34,6 +35,21 @@ const myThrow = (
   paidOn: TODAY,
   ...change,
 });
+
+/** The index of throws must give exactly what a look through every throw gives, in the same order. */
+function sameAsScanning(state: Partner) {
+  for (const { id } of state.members)
+    for (let period = 1; period <= state.terms.nHands; period++)
+      expect(throwsOf(state, id, period)).toEqual(
+        state.throws.filter(
+          (t) =>
+            t.memberId === id &&
+            t.period === period &&
+            t.status !== 'rejected' &&
+            !isReversed(state, t.id),
+        ),
+      );
+}
 
 describe('recording a throw', () => {
   it('waits for the banker when a member records it', () => {
@@ -504,6 +520,7 @@ describe('any sequence of events', () => {
               slotHands,
             );
             s = next;
+            sameAsScanning(s);
           });
         },
       ),

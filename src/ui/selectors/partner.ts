@@ -1,5 +1,13 @@
 import { currentPeriod, daysBetween, periodDates } from '../../core/dates';
-import { dueMinor, findMember, hasDrawn, liveDraws, liveThrows, sum } from '../../core/ledger';
+import {
+  dueMinor,
+  findMember,
+  hasDrawn,
+  liveDraws,
+  liveThrows,
+  sum,
+  throwsOf,
+} from '../../core/ledger';
 import { feeOn } from '../../core/money';
 import { schedule } from '../../core/setup';
 import {
@@ -88,7 +96,7 @@ export function runsText(terms: Terms): string {
 
 /** What a member still has to throw in one period, after everything they've already sent in. */
 export function leftToThrow(partner: Partner, member: Member, period: number): number {
-  const thrown = liveThrows(partner).filter((t) => t.memberId === member.id && t.period === period);
+  const thrown = throwsOf(partner, member.id, period);
   return dueMinor(partner, member, period) - sum(thrown.map((t) => t.amountMinor));
 }
 
@@ -333,11 +341,10 @@ const URGENCY: readonly ChipStatus[] = ['pending', 'default', 'late', 'due', 'pa
 
 export function boardRows(board: Board, period: number, today: PlainDate): BoardRow[] {
   const { partner } = board;
-  const live = liveThrows(partner);
   const rows = partner.members.flatMap((member): BoardRow[] => {
     const now = chipFor(memberStatus(partner, member.id, period, today));
     if (!now) return [];
-    const throws = live.filter((t) => t.memberId === member.id && t.period === period);
+    const throws = throwsOf(partner, member.id, period);
     const last = throws.at(-1);
     // Someone up to date this month can still owe for an earlier one.
     const owed = arrearsMinor(partner, member.id, today);

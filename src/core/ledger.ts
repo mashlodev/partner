@@ -7,11 +7,37 @@ export const findMember = (state: Partner, id: string): Member | undefined =>
 export const isReversed = (state: Partner, id: string): boolean =>
   state.reversals.some((reversal) => reversal.targetId === id);
 
+/** Remembers an answer for as long as its state is in use. Safe because a state never changes. */
+function remembered<T>(work: (state: Partner) => T): (state: Partner) => T {
+  const answers = new WeakMap<Partner, { readonly answer: T }>();
+  return (state) => {
+    let known = answers.get(state);
+    if (!known) answers.set(state, (known = { answer: work(state) }));
+    return known.answer;
+  };
+}
+
 /** Throws that still count: pending or confirmed, and not reversed. */
-export function liveThrows(state: Partner): readonly Throw[] {
+export const liveThrows = remembered((state): readonly Throw[] => {
   const reversed = new Set(state.reversals.map((reversal) => reversal.targetId));
   return state.throws.filter((t) => t.status !== 'rejected' && !reversed.has(t.id));
-}
+});
+
+const throwsByMember = remembered((state) => {
+  const found = new Map<string, Map<number, Throw[]>>();
+  for (const t of liveThrows(state)) {
+    let periods = found.get(t.memberId);
+    if (!periods) found.set(t.memberId, (periods = new Map<number, Throw[]>()));
+    const same = periods.get(t.period);
+    if (same) same.push(t);
+    else periods.set(t.period, [t]);
+  }
+  return found;
+});
+
+/** One member's live throws for one period. A board asks this for every member and month. */
+export const throwsOf = (state: Partner, memberId: string, period: number): readonly Throw[] =>
+  throwsByMember(state).get(memberId)?.get(period) ?? [];
 
 export const liveDraws = (state: Partner, period: number): readonly Draw[] =>
   state.draws.filter((draw) => draw.period === period && !isReversed(state, draw.id));

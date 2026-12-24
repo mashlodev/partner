@@ -51,6 +51,7 @@ export default tseslint.config(
     files: [
       'e2e/**/*.ts',
       'e2e-staging/**/*.ts',
+      'e2e-speed/**/*.ts',
       'supabase/tests/**/*.ts',
       '**/*.test.{ts,tsx}',
       '**/*.perf.ts',

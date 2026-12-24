@@ -18,6 +18,7 @@ npm run typecheck && npm run lint && npm run format:check
 npm run test:coverage
 npx playwright install chromium
 npm run build && npm run size && npm run test:e2e
+npm run test:speed   # Lighthouse, loading and taps, as a mid-range phone on slow 4G
 ```
 
 ## The shared database

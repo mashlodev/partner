@@ -1,51 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, expect, it } from 'vitest';
-import { OFFICE_TERMS } from '../../src/core/sample/officePartner';
-import { createPartner } from '../../src/core/reducer';
+import { bigPartner } from '../../src/core/sample/bigPartner';
 import { pool, value } from './database';
 
 afterAll(async () => {
   await pool.end();
 });
 
-/** A partner whose every hand so far is in, loaded straight into the database. */
+/** A partner with months of records, loaded straight into the database. */
 async function load(hands: number, periods: number) {
-  const banker = { id: 'm1', name: 'Member 1', halves: 2 };
   const now = '2026-09-01T12:00:00.000Z';
-  const created = createPartner({ ...OFFICE_TERMS, nHands: hands }, banker, now);
-  if ('error' in created) throw new Error(created.error.code);
-  const ids = Array.from({ length: hands }, (_, i) => `m${i + 1}`);
-  const throws = Array.from({ length: periods }, (_, p) =>
-    ids.map((memberId) => ({
-      id: `${memberId}-${p + 1}`,
-      memberId,
-      period: p + 1,
-      amountMinor: 1_000_000,
-      method: 'cash',
-      paidOn: '2026-09-28',
-      enteredBy: 'member',
-      status: 'confirmed',
-      decidedAt: now,
-    })),
-  ).flat();
-  const partner = {
-    ...created.state,
-    status: 'active',
-    members: ids.map((id) => ({ ...created.state.members[0], id, isBanker: id === 'm1' })),
-    slots: ids.map((memberId, i) => ({ position: i + 1, shares: [{ memberId, halves: 2 }] })),
-    throws,
-    log: throws.flatMap(({ id, memberId, period, amountMinor }) =>
-      (['record-throw', 'confirm-throw'] as const).map((type) => ({
-        id: type === 'record-throw' ? id : `c-${id}`,
-        at: now,
-        by: { role: 'banker' },
-        type,
-        memberId,
-        period,
-        amountMinor,
-      })),
-    ),
-  };
+  const partner = bigPartner(hands, periods);
   const code = `SPD${randomUUID().toUpperCase().replace(/[01-]/g, '').slice(0, 4)}`;
   const codes = [{ memberId: 'm2', code: 'SPEED2', issuedAt: now, phones: [] }];
   await pool.query('select app_test.seed($1, $2, $3, $4)', [

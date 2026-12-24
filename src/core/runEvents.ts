@@ -8,6 +8,7 @@ import {
   liveDraws,
   liveThrows,
   sum,
+  throwsOf,
   totalThrown,
 } from './ledger';
 import { feeOn, netDraw, potMinor, slotPayouts } from './money';
@@ -97,9 +98,7 @@ export const runHandlers: Handlers<RunEvent> = {
 
     const due = dueMinor(state, member, period);
     if (due === 0) return fail('NOTHING_OWED', 'period');
-    const paid = totalThrown(
-      liveThrows(state).filter((t) => t.memberId === memberId && t.period === period),
-    );
+    const paid = totalThrown(throwsOf(state, memberId, period));
     const left = due - paid.confirmedMinor - paid.pendingMinor;
     if (left === 0) return fail('ALREADY_THROWN', 'period');
     if (!Number.isInteger(amountMinor) || amountMinor <= 0)

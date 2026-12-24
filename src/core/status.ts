@@ -1,26 +1,20 @@
 import { currentPeriod, daysPastGrace, periodDates } from './dates';
-import { dueMinor, findMember, liveDraws, liveThrows, sum, totalThrown } from './ledger';
+import { dueMinor, findMember, liveDraws, liveThrows, sum, throwsOf, totalThrown } from './ledger';
 import { potMinor } from './money';
-import type { Member, Partner, PlainDate, Throw } from './types';
+import type { Member, Partner, PlainDate } from './types';
 
 /** none: this member throws nothing in this period. */
 export type ThrowStatus = 'paid' | 'pending' | 'due' | 'late' | 'default' | 'none';
 
 const WORST_FIRST = ['default', 'late', 'due', 'pending', 'paid'] as const;
 
-const thrownBy = (throws: readonly Throw[], memberId: string, period: number) =>
-  totalThrown(throws.filter((t) => t.memberId === memberId && t.period === period));
+const thrownBy = (state: Partner, memberId: string, period: number) =>
+  totalThrown(throwsOf(state, memberId, period));
 
-function statusOf(
-  state: Partner,
-  throws: readonly Throw[],
-  member: Member,
-  period: number,
-  today: PlainDate,
-): ThrowStatus {
+function statusOf(state: Partner, member: Member, period: number, today: PlainDate): ThrowStatus {
   const due = dueMinor(state, member, period);
   if (due === 0) return 'none';
-  const { confirmedMinor, pendingMinor } = thrownBy(throws, member.id, period);
+  const { confirmedMinor, pendingMinor } = thrownBy(state, member.id, period);
   if (confirmedMinor >= due) return 'paid';
   if (confirmedMinor + pendingMinor >= due) return 'pending';
 
@@ -38,7 +32,7 @@ export function memberStatus(
   today: PlainDate,
 ): ThrowStatus {
   const member = findMember(state, memberId);
-  return member ? statusOf(state, liveThrows(state), member, period, today) : 'none';
+  return member ? statusOf(state, member, period, today) : 'none';
 }
 
 const periodsSoFar = (state: Partner, today: PlainDate): number[] =>
@@ -56,12 +50,11 @@ export function memberStanding(state: Partner, memberId: string, today: PlainDat
 export function arrearsMinor(state: Partner, memberId: string, today: PlainDate): number {
   const member = findMember(state, memberId);
   if (!member) return 0;
-  const throws = liveThrows(state);
   return sum(
     periodsSoFar(state, today)
-      .filter((p) => ['late', 'default'].includes(statusOf(state, throws, member, p, today)))
+      .filter((p) => ['late', 'default'].includes(statusOf(state, member, p, today)))
       .map((p) => {
-        const { confirmedMinor, pendingMinor } = thrownBy(throws, memberId, p);
+        const { confirmedMinor, pendingMinor } = thrownBy(state, memberId, p);
         return dueMinor(state, member, p) - confirmedMinor - pendingMinor;
       }),
   );
@@ -78,7 +71,7 @@ export interface PeriodSummary {
 export function periodSummary(state: Partner, period: number, today: PlainDate): PeriodSummary {
   const throws = liveThrows(state).filter((t) => t.period === period);
   const counts = { paid: 0, pending: 0, due: 0, late: 0, default: 0, none: 0 };
-  for (const member of state.members) counts[statusOf(state, throws, member, period, today)]++;
+  for (const member of state.members) counts[statusOf(state, member, period, today)]++;
   const pot = potMinor(state.terms, period);
   const thrown = totalThrown(throws);
   return {
