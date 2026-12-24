@@ -336,6 +336,12 @@ describe('late members', () => {
     expect(periodSummary(s, 4, TODAY).unpaidMinor).toBe(2_500_000);
     expect(reconcile(s).ok).toBe(true);
   });
+  it('never removes a member without a replacement once the partner has started', () => {
+    const remove: EventBody = { type: 'remove-member', memberId: 'rushane' };
+    expect(errorOf(officeDraft(), BANKER, remove)).toBeNull();
+    for (const s of [december, step(december, BANKER, { type: 'pause', reason: 'Holiday' })])
+      expect(errorOf(s, BANKER, remove)?.code).toBe('WRONG_STATUS');
+  });
   it('starts the new member next month when this month is already thrown', () => {
     const s = step(december, BANKER, replace('devon'));
     expect(memberStatus(s, 'devon', 4, TODAY)).toBe('paid');

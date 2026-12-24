@@ -193,7 +193,7 @@ The banker chooses one before the partner moves to **Ready**:
 | Default | Late for longer than the banker's threshold (e.g. 14 days), or member says they're leaving | Member marked **In default** |
 
 **When a member defaults:**
-- If they have *not drawn yet*, the banker can **replace** them (the new member takes over their slot and throws for the remaining periods) or **remove** them (their slot is cancelled and their past throws are recorded as owed back to them at the end of the cycle).
+- If they have *not drawn yet*, the banker can **replace** them: the new member takes over their slot and throws for the remaining periods. Once a partner has started, nobody can be removed without a replacement, so every pot stays whole.
 - If they have *already drawn*, what they still owe is recorded as **arrears**, and the shortfall in the pot is shown to everyone.
 - The app **records and shows** arrears. It doesn't collect them.
 - Default history appears on the member's reputation record (BR-8).
@@ -251,7 +251,7 @@ Priority uses MoSCoW: **M**ust, **S**hould, **C**ould, **W**on't (this release).
 | FR-24 | Banker marks a draw as paid out, with method and proof. The drawer acknowledges receipt, and if they don't within X days the record is flagged | M |
 | FR-25 | Banker overrides a draw that goes out short, e.g. if the pot was incomplete. The override requires a reason and is visible to all | M |
 | FR-26 | Swap and emergency-draw workflow with the approvals in BR-6 | S |
-| FR-27 | Replace or remove a defaulting member (BR-7) | M |
+| FR-27 | Replace a defaulting member. No removal without a replacement once the partner has started (BR-7) | M |
 | FR-28 | Pause or resume a partner, with a reason | S |
 | FR-29 | Show arrears and the effect on each member's draw | M |
 
