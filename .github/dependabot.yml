@@ -3,6 +3,18 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule: { interval: weekly }
+    ignore:
+      # Held back on purpose. React stays on 18, and router 8 needs React 19.
+      - { dependency-name: react, update-types: ['version-update:semver-major'] }
+      - { dependency-name: react-dom, update-types: ['version-update:semver-major'] }
+      - { dependency-name: '@types/react', update-types: ['version-update:semver-major'] }
+      - { dependency-name: '@types/react-dom', update-types: ['version-update:semver-major'] }
+      - { dependency-name: react-router, update-types: ['version-update:semver-major'] }
+      # eslint-plugin-jsx-a11y does not support ESLint 10 yet.
+      - { dependency-name: eslint, update-types: ['version-update:semver-major'] }
+      - { dependency-name: '@eslint/js', update-types: ['version-update:semver-major'] }
+      # Matches the Node version in .nvmrc.
+      - { dependency-name: '@types/node', update-types: ['version-update:semver-major'] }
     groups:
       minor-and-patch:
         update-types: [minor, patch]

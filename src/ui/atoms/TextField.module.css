@@ -1,0 +1,67 @@
+.field {
+  display: grid;
+  /* Lets the card shrink below the text box's built-in width. */
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 0.125rem;
+  padding: 0.75rem 0.875rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  justify-content: space-between;
+  font-size: var(--text-xs);
+}
+
+.label {
+  color: var(--ink-secondary);
+}
+
+.hint {
+  color: var(--ink-tertiary);
+}
+
+.row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  color: var(--ink-secondary);
+}
+
+.input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--target-compact);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-primary);
+  font-size: var(--text-lg);
+  font-weight: 500;
+}
+
+/* Phones zoom in on fields under 16px, which hides the rest of the form. */
+@media (pointer: coarse) {
+  .input {
+    font-size: max(1rem, var(--text-lg));
+  }
+}
+
+.input:focus {
+  outline: none;
+}
+
+.field:focus-within {
+  outline: 2px solid var(--ink-primary);
+  outline-offset: 1px;
+}
+
+.invalid {
+  border-color: var(--status-late);
+}

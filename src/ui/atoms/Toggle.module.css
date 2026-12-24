@@ -1,0 +1,64 @@
+/* The button is 44px tall so it is easy to hit. The visible track is 26px. */
+.toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  cursor: pointer;
+}
+
+.track {
+  display: block;
+  width: 2.75rem;
+  height: 1.625rem;
+  padding: 0.125rem;
+  border-radius: var(--radius-full);
+  background: var(--line-control);
+  transition: background var(--motion-state);
+}
+
+.knob {
+  display: block;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: var(--radius-full);
+  background: var(--bg-surface);
+  transition: transform var(--motion-state);
+}
+
+.toggle[aria-checked='true'] .track {
+  background: var(--ink-primary);
+}
+
+.toggle[aria-checked='true'] .knob {
+  transform: translateX(1.125rem);
+}
+
+.toggle:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (forced-colors: active) {
+  .track {
+    outline: 1px solid ButtonText;
+  }
+
+  .knob {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+
+  .toggle[aria-checked='true'] .track {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  .toggle[aria-checked='true'] .knob {
+    background: HighlightText;
+  }
+}

@@ -59,7 +59,7 @@
   "size-limit": [
     {
       "name": "JavaScript (initial route)",
-      "path": "dist/assets/*.js",
+      "path": "dist/assets/index-*.js",
       "gzip": true,
       "limit": "180 KB"
     }

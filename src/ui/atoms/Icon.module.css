@@ -1,0 +1,14 @@
+.icon {
+  display: inline-block;
+  flex: none;
+  background-color: currentcolor;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+
+@media (forced-colors: active) {
+  .icon {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
+}

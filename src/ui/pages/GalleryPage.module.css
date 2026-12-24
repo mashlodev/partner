@@ -1,0 +1,80 @@
+.page {
+  max-width: 24.375rem;
+  margin: 0 auto;
+  padding: 1rem 0.5rem 3rem;
+}
+
+.title {
+  margin: 0;
+  padding: 0 0.5rem;
+  font-size: var(--text-xl);
+  letter-spacing: -0.03em;
+}
+
+.note {
+  margin: 0.125rem 0 0;
+  padding: 0 0.5rem;
+  color: var(--ink-secondary);
+  font-size: var(--text-sm);
+}
+
+.section {
+  display: grid;
+  gap: 0.625rem;
+  margin-top: 1.5rem;
+}
+
+.heading {
+  margin: 0;
+  padding: 0 0.5rem;
+  font-size: var(--text-base);
+  letter-spacing: -0.01em;
+}
+
+.wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.hero {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+}
+
+.heroTop {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.heroNote {
+  color: var(--hero-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.75rem;
+  margin: 0.75rem 0;
+}
+
+.setting {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--text-md);
+}
+
+.list {
+  margin: 0;
+}
+
+.list > * + * {
+  border-top: 1px solid var(--line-default);
+}
