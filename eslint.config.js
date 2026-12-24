@@ -12,7 +12,10 @@ export default tseslint.config(
     files: ['**/*.{ts,tsx}'],
     extends: [tseslint.configs.strictTypeChecked],
     languageOptions: { parserOptions: { projectService: true } },
-    rules: { '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }] },
+    rules: {
+      '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
+      '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+    },
   },
   {
     files: ['src/**/*.{ts,tsx}'],
@@ -24,7 +27,7 @@ export default tseslint.config(
   {
     // core/ is pure: no clock, network, storage or DOM, and no imports from outer layers.
     files: ['src/core/**/*.ts'],
-    ignores: ['**/*.test.ts'],
+    ignores: ['**/*.test.ts', '**/*.perf.ts', 'src/core/testing/**'],
     rules: {
       'no-restricted-globals': ['error', 'window', 'document', 'fetch', 'localStorage', 'Date'],
       'no-restricted-imports': ['error', { patterns: ['**/shell/**', '**/ui/**', 'react*'] }],
@@ -36,7 +39,7 @@ export default tseslint.config(
     rules: { 'no-restricted-imports': ['error', { patterns: ['**/core/money'] }] },
   },
   {
-    files: ['e2e/**/*.ts'],
+    files: ['e2e/**/*.ts', '**/*.test.{ts,tsx}', '**/*.perf.ts', 'src/core/testing/**'],
     rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
   },
   prettier,

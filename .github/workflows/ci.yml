@@ -36,6 +36,7 @@ jobs:
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci
       - run: npm run test:coverage
+      - run: npm run test:perf
 
   build:
     name: Build, size and Playwright
