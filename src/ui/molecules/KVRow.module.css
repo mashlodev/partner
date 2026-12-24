@@ -1,0 +1,36 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 2.625rem;
+  padding: 0.5rem 0;
+  font-size: var(--text-md);
+  text-align: start;
+}
+
+.action {
+  min-height: var(--target);
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.label {
+  color: var(--ink-secondary);
+}
+
+.value {
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
+  margin: 0;
+  color: var(--ink-primary);
+  font-weight: 500;
+}
+
+.value [data-icon] {
+  color: var(--ink-tertiary);
+}

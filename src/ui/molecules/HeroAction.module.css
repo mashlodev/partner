@@ -1,0 +1,36 @@
+.action {
+  display: inline-grid;
+  gap: 0.5rem;
+  justify-items: center;
+  min-width: 3rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--hero-ink);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: var(--hero-raised);
+}
+
+.primary {
+  background: var(--hero-action);
+  color: var(--hero-on-action);
+}
+
+.action:focus-visible {
+  outline-color: var(--hero-ink);
+  outline-offset: 4px;
+}

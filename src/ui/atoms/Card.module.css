@@ -1,0 +1,33 @@
+.card {
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
+}
+
+.plain {
+  padding: 0.875rem;
+}
+
+.rows {
+  padding: 0.125rem 0.875rem;
+}
+
+/* .card is repeated so this beats a row's own border reset, whatever order the files load in. */
+.card.rows > * + * {
+  border-top: 1px solid var(--line-default);
+}
+
+.surface {
+  background: var(--bg-surface);
+}
+
+.hero {
+  background: var(--hero-base);
+  border-color: var(--hero-base);
+  color: var(--hero-ink);
+}
+
+@media (prefers-color-scheme: dark) {
+  .hero {
+    border-color: var(--hero-line);
+  }
+}

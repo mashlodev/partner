@@ -1,0 +1,93 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  font-size: var(--text-base);
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity var(--motion-state);
+}
+
+.large {
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.5rem 1.25rem;
+}
+
+.medium {
+  min-height: 3rem;
+  padding: 0.5rem 1.25rem;
+}
+
+.small {
+  gap: 0.25rem;
+  min-height: var(--target-compact);
+  padding: 0.25rem 0.75rem 0.25rem 0.625rem;
+  font-size: var(--text-xs);
+}
+
+.primary {
+  background: var(--ink-primary);
+  color: var(--ink-inverse);
+}
+
+.secondary {
+  background: var(--bg-surface);
+  border-color: var(--line-default);
+  color: var(--ink-primary);
+}
+
+.on-hero {
+  background: var(--hero-action);
+  color: var(--hero-on-action);
+}
+
+.on-hero:focus-visible {
+  outline-color: var(--hero-ink);
+}
+
+.link {
+  width: auto;
+  min-height: var(--target);
+  padding: 0 0.5rem;
+  background: none;
+  color: var(--accent-text);
+  font-size: var(--text-md);
+}
+
+.link.small {
+  min-height: var(--target-compact);
+  font-size: var(--text-sm);
+}
+
+.button:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.link:hover:not(:disabled) {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+.button:disabled,
+.button[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+.button:disabled {
+  opacity: 0.45;
+}
+
+.button[aria-busy='true'] {
+  cursor: progress;
+}
+
+@media (forced-colors: active) {
+  .button {
+    border-color: ButtonText;
+  }
+}

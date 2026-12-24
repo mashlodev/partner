@@ -1,0 +1,26 @@
+.amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.large {
+  font-size: var(--text-amount);
+}
+
+.display {
+  font-size: var(--text-display);
+}
+
+.surface .cents {
+  color: var(--ink-secondary);
+}
+
+.hero {
+  color: var(--hero-ink);
+}
+
+.hero .cents {
+  color: var(--hero-ink-muted);
+}

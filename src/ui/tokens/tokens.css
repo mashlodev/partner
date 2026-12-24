@@ -1,0 +1,113 @@
+/*
+ * Colours come from the design. Text colours that failed 4.5:1 at small
+ * sizes are darkened (docs/REQUIREMENTS.md NFR-52). contrast.test.ts checks every pair in use.
+ */
+:root {
+  color-scheme: light dark;
+
+  --bg-canvas: #ececec;
+  --bg-surface: #ffffff;
+  --bg-sunken: #f4f4f4;
+  --bg-selected: #ffffff;
+
+  --ink-primary: #161616;
+  --ink-secondary: #5e5e5e;
+  --ink-tertiary: #6e6e6e;
+  --ink-inverse: #ffffff;
+  --accent-text: #ad4317;
+  --accent-fill: #e2622c;
+
+  --line-default: #e3e3e3;
+  /* Edges people need to see to find a control: at least 3:1. */
+  --line-control: #858585;
+  --line-decorative: #a1a1a1;
+
+  --hero-base: #232323;
+  --hero-raised: #303030;
+  --hero-line: #3c3c3c;
+  --hero-ink: #ffffff;
+  --hero-ink-muted: #9b9b9b;
+  --hero-action: #ffffff;
+  --hero-on-action: #161616;
+
+  --status-paid: #116b3a;
+  --status-paid-tint: #e5f4eb;
+  --status-pending: #8a5806;
+  --status-pending-tint: #faf0da;
+  --status-due: #5b5b5b;
+  --status-due-tint: #efefef;
+  --status-late: #a8302f;
+  --status-late-tint: #fae4e4;
+  --status-default: #ffffff;
+  --status-default-fill: #a8302f;
+
+  --shadow-raised: 0 2px 6px rgb(0 0 0 / 6%);
+  --shadow-floating: 0 6px 10px rgb(0 0 0 / 8%);
+
+  /* Compact type, in rem so it follows the browser's text size. Nothing is below 11px. */
+  --text-xs: 0.6875rem;
+  --text-sm: 0.75rem;
+  --text-md: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-lg: 0.9375rem;
+  --text-code: 1.1875rem;
+  --text-amount: 1.25rem;
+  --text-xl: 1.375rem;
+  /* Shrinks to fit when a small screen is set to very large text. */
+  --text-display: min(2rem, 13vw);
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.75rem;
+  --radius-tile: 0.875rem;
+  --radius-card: 1.25rem;
+  --radius-full: 999px;
+
+  --target: 2.75rem;
+  --target-compact: 2rem;
+
+  --motion-push: 220ms ease-out;
+  --motion-sheet: 180ms ease-out;
+  --motion-state: 120ms ease-out;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-canvas: #121212;
+    --bg-surface: #1c1c1c;
+    --bg-sunken: #242424;
+    --bg-selected: #454545;
+
+    --ink-primary: #f2f2f2;
+    --ink-secondary: #a8a8a8;
+    --ink-tertiary: #969696;
+    --ink-inverse: #161616;
+    --accent-text: #f08a5d;
+
+    --line-default: #2e2e2e;
+    --line-control: #7a7a7a;
+    --line-decorative: #5c5c5c;
+
+    --hero-base: #262626;
+    --hero-line: #3a3a3a;
+
+    --status-paid: #5ccb8d;
+    --status-paid-tint: #16301f;
+    --status-pending: #e3a93c;
+    --status-pending-tint: #33270f;
+    --status-due: #c4c4c4;
+    --status-due-tint: #2c2c2c;
+    --status-late: #f08a88;
+    --status-late-tint: #3a1b1b;
+
+    --shadow-raised: 0 2px 6px rgb(0 0 0 / 40%);
+    --shadow-floating: 0 6px 10px rgb(0 0 0 / 50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-push: 0ms;
+    --motion-sheet: 0ms;
+    --motion-state: 0ms;
+  }
+}

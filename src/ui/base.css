@@ -1,10 +1,4 @@
-:root {
-  color-scheme: light dark;
-  font-family: 'Geist Variable', system-ui, sans-serif;
-  /* 14px at the default browser setting; scales with the user's font size. */
-  font-size: 87.5%;
-  line-height: 1.45;
-}
+@import './tokens/tokens.css';
 
 *,
 *::before,
@@ -14,4 +8,31 @@
 
 body {
   margin: 0;
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: 'Geist Variable', system-ui, sans-serif;
+  font-size: var(--text-base);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink-primary);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

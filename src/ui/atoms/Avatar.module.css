@@ -1,0 +1,24 @@
+.avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid;
+  border-radius: var(--radius-full);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.surface {
+  background: var(--bg-sunken);
+  border-color: var(--line-default);
+  color: var(--ink-primary);
+}
+
+.hero {
+  background: var(--hero-raised);
+  border-color: var(--hero-line);
+  color: var(--hero-ink);
+}
