@@ -231,34 +231,39 @@ const ORDERS = (Object.keys(ORDER_TEXT) as (keyof typeof ORDER_TEXT)[]).map((val
 
 function OrderFields({ terms, onChange }: FieldsProps) {
   return (
-    <>
-      <OptionGroup
-        label="Draw order"
-        options={ORDERS}
-        value={terms.drawMethod}
-        onChange={(drawMethod) => {
-          onChange({ drawMethod });
+    <OptionGroup
+      label="Draw order"
+      options={ORDERS}
+      value={terms.drawMethod}
+      onChange={(drawMethod) => {
+        onChange({ drawMethod });
+      }}
+    />
+  );
+}
+
+/** The most early slots kept for trusted members, when the banker wants that. */
+const EARLY_SLOTS = 3;
+
+function EarlyLock({ terms, onChange }: FieldsProps) {
+  const slots = Math.min(EARLY_SLOTS, terms.nHands);
+  return (
+    <div className={styles.setting}>
+      <div>
+        <p className={styles.name}>Lock early draws</p>
+        <p id="lock" className={styles.text}>
+          Slots 1–{slots} only go to members who’ve completed a partner, or who you vouch for.
+        </p>
+      </div>
+      <Toggle
+        label="Lock early draws"
+        describedBy="lock"
+        checked={terms.lockedSlots > 0}
+        onChange={(checked) => {
+          onChange({ lockedSlots: checked ? slots : 0 });
         }}
       />
-      <Card>
-        <div className={styles.setting}>
-          <div>
-            <p className={styles.name}>Lock early draws</p>
-            <p id="lock" className={styles.text}>
-              Slots 1–3 only go to members who’ve completed a partner, or who you vouch for.
-            </p>
-          </div>
-          <Toggle
-            label="Lock early draws"
-            describedBy="lock"
-            checked={terms.lockedSlots > 0}
-            onChange={(checked) => {
-              onChange({ lockedSlots: checked ? Math.min(3, terms.nHands) : 0 });
-            }}
-          />
-        </div>
-      </Card>
-    </>
+    </div>
   );
 }
 
@@ -430,6 +435,7 @@ function TermsForm({ terms, onChange, onSubmit, busy, error }: TermsFormProps) {
           <Card layout="rows">
             {row('fee', 'Banker’s fee', feeText(terms.fee))}
             {row('order', 'Draw order', DRAW_METHODS[terms.drawMethod])}
+            <EarlyLock terms={terms} onChange={change} />
           </Card>
           <Card tone="hero">
             <div className={styles.pot}>

@@ -176,7 +176,7 @@ The banker chooses one before the partner moves to **Ready**:
 | **Hybrid** | The banker pins some slots and the rest go to ballot |
 
 ### BR-5 Early slots and trust
-- The banker can mark slots 1 to k as **trusted-only**.
+- The banker can mark slots 1 to k as **trusted-only**. This is off unless the banker turns it on when setting the terms.
 - Members who have no completed-partner history in the app are offered later slots by default. The banker can override this, and the override is logged.
 - This rule targets the main default pattern: *"Some get draw and them don't throw back."*
 

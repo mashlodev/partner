@@ -36,7 +36,7 @@ export const newDraft = (today: PlainDate): Draft => ({
     graceDays: 3,
     fee: { kind: 'none' },
     drawMethod: 'banker',
-    lockedSlots: 3,
+    lockedSlots: 0,
     lastDrawerExempt: false,
     defaultAfterDays: null,
   },

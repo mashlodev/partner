@@ -30,10 +30,6 @@ test('a banker and a member, each on their own phone', async ({ page, browser, b
   await press(page, 'Continue to terms');
   await h1(page, 'Set the terms');
   for (let hands = 12; hands > 2; hands--) await press(page, /^Fewer|^Decrease|^Less/);
-  // Early slots only go to trusted members unless this is off.
-  await press(page, /^Draw order/);
-  await page.getByRole('switch', { name: 'Lock early draws' }).click();
-  await press(page, 'Done');
   await press(page, 'Continue to members');
   await h1(page, 'Members & draw order');
   await press(page, 'Add member');

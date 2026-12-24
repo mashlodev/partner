@@ -21,15 +21,27 @@ test('Banker · set up a partner', async ({ page }) => {
   await press(page, 'Done');
   await press(page, /^Draw order/);
   await check(page);
-  await page.getByRole('switch', { name: 'Lock early draws' }).click();
-  await check(page);
   await press(page, 'Done');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  const lock = page.getByRole('switch', { name: 'Lock early draws' });
+  await expect(lock).not.toBeChecked();
   expect(new URL(page.url()).search, 'the page reloaded').toBe('');
   await press(page, 'Continue to members');
 
   await h1(page, 'Members & draw order');
   await check(page);
+  // Early draws are only locked if the banker turns that on, which they can still change here.
+  const locks = page.getByText('Trusted members only');
+  await expect(locks).toHaveCount(0);
+  for (const count of [2, 0]) {
+    await follow(page, 'Back');
+    await h1(page, 'Set the terms');
+    await lock.click();
+    await check(page);
+    await press(page, 'Continue to members');
+    await h1(page, 'Members & draw order');
+    await expect(locks).toHaveCount(count);
+  }
   await press(page, 'Add member');
   const sheet = page.getByRole('dialog');
   await sheet.getByLabel('Full name').fill('Winston Clarke');
