@@ -1,0 +1,51 @@
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 1.125rem;
+  padding: 1rem;
+  border: 1px solid var(--hero-base);
+  border-radius: var(--radius-hero);
+  background: var(--hero-base);
+  color: var(--hero-ink);
+}
+
+.hero :focus-visible {
+  outline-color: var(--hero-ink);
+}
+
+.centre {
+  align-items: center;
+  text-align: center;
+}
+
+.start {
+  align-items: stretch;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  width: 100%;
+  margin: 0;
+  text-align: start;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.75rem;
+  justify-content: center;
+}
+
+.text {
+  margin: 0;
+  color: var(--hero-ink-muted);
+  font-size: var(--text-sm);
+}
+
+@media (prefers-color-scheme: dark) {
+  .hero {
+    border-color: var(--hero-line);
+  }
+}

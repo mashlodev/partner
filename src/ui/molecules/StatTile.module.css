@@ -1,0 +1,52 @@
+.tile {
+  display: grid;
+  flex: 1 1 6rem;
+  gap: 0.125rem;
+  align-content: start;
+  padding: 0.75rem;
+  border: 1px solid var(--hero-line);
+  border-radius: var(--radius-card);
+  background: var(--hero-raised);
+}
+
+.label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  color: var(--hero-ink-muted);
+  font-size: var(--text-xs);
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: var(--radius-full);
+  background: var(--hero-line);
+  color: var(--hero-ink);
+}
+
+.value,
+.big,
+.text {
+  margin: 0;
+}
+
+.value {
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+.big {
+  margin-top: 0.75rem;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.text {
+  color: var(--hero-ink-muted);
+  font-size: var(--text-xs);
+}

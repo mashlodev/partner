@@ -11,6 +11,24 @@ interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
   readonly size?: 'regular' | 'compact';
 }
 
+/** Atom. A round link with only an icon to see. */
+export function IconLink({
+  icon,
+  label,
+  href,
+  tone = 'surface',
+}: Pick<IconButtonProps, 'icon' | 'label' | 'tone'> & { readonly href: string }) {
+  return (
+    <a
+      href={href}
+      aria-label={label}
+      className={classes(styles.button, styles[tone], styles.regular)}
+    >
+      <Icon name={icon} />
+    </a>
+  );
+}
+
 /** Atom. A round button with only an icon to see. */
 export function IconButton({
   icon,

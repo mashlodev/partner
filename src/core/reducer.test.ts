@@ -2,8 +2,8 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { apply, createPartner } from './reducer';
 import { memberStatus, periodSummary, reconcile } from './status';
-import { anyFee } from './testing/arbitraries';
-import { ok } from './testing/ok';
+import { anyFee } from './sample/arbitraries';
+import { ok } from './sample/ok';
 import {
   BANKER,
   NOW,
@@ -15,7 +15,7 @@ import {
   officeStarted,
   step,
   throwHand,
-} from './testing/officePartner';
+} from './sample/officePartner';
 import type { Actor, Event, EventBody, Partner } from './types';
 
 const december = officeDecember();

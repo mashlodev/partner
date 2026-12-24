@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { arrearsMinor, memberStanding, memberStatus, periodSummary, reconcile } from './status';
-import { BANKER, TODAY, officeDecember, officeStarted, step } from './testing/officePartner';
+import { BANKER, TODAY, officeDecember, officeStarted, step } from './sample/officePartner';
 
 const december = officeDecember();
 

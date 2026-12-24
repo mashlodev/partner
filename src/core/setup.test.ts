@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { apply, createPartner } from './reducer';
 import { schedule, validateSetup, validateTerms } from './setup';
-import { ok } from './testing/ok';
-import { BANKER, NOW, OFFICE_TERMS, as, officeDraft, step } from './testing/officePartner';
+import { ok } from './sample/ok';
+import { BANKER, NOW, OFFICE_TERMS, as, officeDraft, step } from './sample/officePartner';
 import type { Actor, EventBody, Partner, Terms } from './types';
 
 const errorOf = (state: Partner, by: Actor, body: EventBody) => {

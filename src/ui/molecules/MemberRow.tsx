@@ -3,20 +3,38 @@ import styles from './Row.module.css';
 
 interface MemberRowProps {
   readonly name: string;
+  /** Whose initials to show, when the name says "You". */
+  readonly fullName?: string | undefined;
   readonly meta: string;
   readonly amount: string;
   readonly status: ChipStatus;
+  /** Opens that member's page. */
+  readonly href?: string | undefined;
   /** Shows a Confirm button in place of the status. For the banker, on pending throws. */
   readonly onConfirm?: (() => void) | undefined;
 }
 
 /** Molecule. One member's throw on the board. */
-export function MemberRow({ name, meta, amount, status, onConfirm }: MemberRowProps) {
+export function MemberRow({
+  name,
+  fullName,
+  meta,
+  amount,
+  status,
+  href,
+  onConfirm,
+}: MemberRowProps) {
   return (
     <div className={styles.row}>
-      <Avatar name={name} />
+      <Avatar name={fullName ?? name} />
       <span className={styles.main}>
-        <span className={styles.title}>{name}</span>
+        {href === undefined ? (
+          <span className={styles.title}>{name}</span>
+        ) : (
+          <a href={href} className={styles.nameLink}>
+            {name}
+          </a>
+        )}
         <span className={styles.meta}>{meta}</span>
       </span>
       <span className={styles.end}>

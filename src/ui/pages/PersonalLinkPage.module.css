@@ -1,0 +1,48 @@
+.avatar {
+  margin-top: 1rem;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.partner {
+  margin: 0.125rem 0 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.note {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.key {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-tile);
+  background: var(--bg-sunken);
+  color: var(--accent-text);
+}
+
+.noteTitle,
+.noteText {
+  margin: 0;
+}
+
+.noteTitle {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.noteText {
+  color: var(--ink-secondary);
+  font-size: var(--text-sm);
+}

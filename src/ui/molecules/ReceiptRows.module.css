@@ -1,0 +1,48 @@
+.pairs,
+.list {
+  display: grid;
+  width: 100%;
+  margin: 0;
+}
+
+.pairs {
+  grid-template-columns: 1fr auto;
+  gap: 1rem 0.75rem;
+}
+
+.pairs .row:nth-child(even) {
+  text-align: end;
+}
+
+.pairs .label {
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.pairs .value {
+  font-size: var(--text-base);
+}
+
+.list {
+  gap: 0.625rem;
+}
+
+.list .row {
+  display: grid;
+  grid-template-columns: minmax(5rem, 2fr) 3fr;
+  gap: 0.75rem;
+}
+
+.label {
+  color: var(--ink-tertiary);
+  font-size: var(--text-md);
+}
+
+.value {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}

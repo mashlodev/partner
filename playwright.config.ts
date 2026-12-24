@@ -11,7 +11,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
-  use: { baseURL: url, trace: 'on-first-retry' },
+  // A stuck click fails in seconds instead of using up the whole test's time.
+  use: { baseURL: url, trace: 'on-first-retry', actionTimeout: 5_000 },
   projects: [
     { name: 'desktop', use: chrome },
     { name: 'narrow-320', use: { ...chrome, viewport: { width: 320, height: 640 } } },

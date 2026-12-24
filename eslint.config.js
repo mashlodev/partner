@@ -27,7 +27,7 @@ export default tseslint.config(
   {
     // core/ is pure: no clock, network, storage or DOM, and no imports from outer layers.
     files: ['src/core/**/*.ts'],
-    ignores: ['**/*.test.ts', '**/*.perf.ts', 'src/core/testing/**'],
+    ignores: ['**/*.test.ts', '**/*.perf.ts', 'src/core/sample/**'],
     rules: {
       'no-restricted-globals': ['error', 'window', 'document', 'fetch', 'localStorage', 'Date'],
       'no-restricted-imports': ['error', { patterns: ['**/shell/**', '**/ui/**', 'react*'] }],
@@ -39,7 +39,7 @@ export default tseslint.config(
     rules: { 'no-restricted-imports': ['error', { patterns: ['**/core/money'] }] },
   },
   {
-    files: ['e2e/**/*.ts', '**/*.test.{ts,tsx}', '**/*.perf.ts', 'src/core/testing/**'],
+    files: ['e2e/**/*.ts', '**/*.test.{ts,tsx}', '**/*.perf.ts', 'src/core/sample/**'],
     rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
   },
   prettier,

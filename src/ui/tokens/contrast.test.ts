@@ -11,15 +11,15 @@ const TEXT: Record<string, string[]> = {
   'ink-secondary': ['bg-canvas', 'bg-surface', 'bg-sunken'],
   'ink-tertiary': ['bg-surface'],
   'ink-inverse': ['ink-primary'],
-  'accent-text': ['bg-canvas', 'bg-surface'],
+  'accent-text': ['bg-canvas', 'bg-surface', 'bg-sunken'],
   'hero-ink': ['hero-base', 'hero-raised'],
   'hero-ink-muted': ['hero-base', 'hero-raised'],
   'hero-on-action': ['hero-action'],
-  'status-paid': ['status-paid-tint', 'bg-surface'],
+  'status-paid': ['status-paid-tint', 'bg-surface', 'bg-canvas'],
   'status-pending': ['status-pending-tint'],
   'status-due': ['status-due-tint'],
   'status-late': ['status-late-tint', 'bg-surface', 'bg-canvas'],
-  'status-default': ['status-default-fill'],
+  'status-default': ['status-default-fill', 'status-paid-fill'],
 };
 /** Control edges, focus rings and icons that carry meaning. */
 const PARTS: Record<string, string[]> = {

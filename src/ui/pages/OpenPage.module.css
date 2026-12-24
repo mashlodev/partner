@@ -1,0 +1,76 @@
+.found {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.tile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-tile);
+  background: var(--bg-sunken);
+}
+
+.words {
+  flex: 1;
+  min-width: 0;
+}
+
+.name,
+.meta,
+.heroMeta {
+  margin: 0;
+}
+
+.name {
+  font-size: var(--text-base);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  color: var(--ink-secondary);
+  font-size: var(--text-sm);
+}
+
+.heroMeta {
+  color: var(--hero-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.tick,
+.solidTick {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-full);
+  background: var(--status-paid-tint);
+  color: var(--status-paid);
+}
+
+.solidTick {
+  background: var(--status-paid-fill);
+  color: var(--status-default);
+}
+
+.facts {
+  margin: 0.5rem 0 0;
+}
+
+.facts > * {
+  border-top: 1px solid var(--line-default);
+}
+
+.fieldLabel {
+  margin: 0 0 -0.375rem;
+  padding: 0 0.5rem;
+  color: var(--ink-secondary);
+  font-size: var(--text-sm);
+}

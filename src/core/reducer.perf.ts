@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { apply, createPartner } from './reducer';
-import { ok } from './testing/ok';
-import { BANKER, OFFICE_TERMS, as, step } from './testing/officePartner';
+import { ok } from './sample/ok';
+import { BANKER, OFFICE_TERMS, as, step } from './sample/officePartner';
 import type { Event } from './types';
 
 /** Budget: 1 ms per event over 10,000 events, on the largest partner allowed (100 members). */

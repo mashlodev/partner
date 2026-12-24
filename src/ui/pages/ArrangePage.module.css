@@ -1,0 +1,15 @@
+.sorts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.said {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-sm);
+}
+
+.said:empty {
+  margin-top: -0.875rem;
+}

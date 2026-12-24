@@ -1,0 +1,27 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  align-items: center;
+  padding: 0.5rem 0;
+}
+
+.words {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.name,
+.meta {
+  margin: 0;
+}
+
+.name {
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+.meta {
+  color: var(--ink-secondary);
+  font-size: var(--text-sm);
+}

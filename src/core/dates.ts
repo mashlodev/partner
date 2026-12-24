@@ -61,6 +61,9 @@ export function daysBetween(from: PlainDate, to: PlainDate): number {
   return toDayNumber(read(to)) - toDayNumber(read(from));
 }
 
+/** 0 is Sunday. 1 January 2023 was one. */
+export const weekday = (date: PlainDate): number => ((daysBetween('2023-01-01', date) % 7) + 7) % 7;
+
 export function addDays(date: PlainDate, days: number): PlainDate {
   let { year, month, day } = read(date);
   day += days;

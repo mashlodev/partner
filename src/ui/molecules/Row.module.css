@@ -14,6 +14,11 @@
   text-decoration: none;
 }
 
+a.row:hover .title,
+.nameLink:hover {
+  text-decoration: underline;
+}
+
 button.row {
   cursor: pointer;
 }
@@ -59,4 +64,45 @@ button.row {
   font-size: var(--text-md);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
+}
+
+.sunken {
+  background: var(--bg-sunken);
+}
+
+.ink {
+  background: var(--ink-primary);
+  color: var(--ink-inverse);
+}
+
+.accent {
+  background: var(--bg-sunken);
+  color: var(--accent-text);
+}
+
+.paid {
+  background: var(--status-paid-tint);
+  color: var(--status-paid);
+}
+
+.late {
+  background: var(--status-late-tint);
+  color: var(--status-late);
+}
+
+.note {
+  color: var(--ink-secondary);
+  font-size: var(--text-xs);
+}
+
+/* Taller than its words, so it is easy to tap. */
+.nameLink {
+  display: flex;
+  align-items: center;
+  min-height: 1.5rem;
+  border-radius: var(--radius-sm);
+  color: inherit;
+  font-size: var(--text-md);
+  font-weight: 500;
+  text-decoration: none;
 }

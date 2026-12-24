@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, MouseEvent } from 'react';
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, MouseEvent } from 'react';
 import { classes } from '../classes';
 import styles from './Button.module.css';
 import { Icon, type IconName } from './Icon';
@@ -10,6 +10,30 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   readonly icon?: IconName;
   /** Working on it: ignores more taps but keeps keyboard focus. */
   readonly busy?: boolean;
+}
+
+interface ButtonLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
+  readonly href: string;
+  readonly variant?: ButtonProps['variant'];
+  readonly size?: ButtonProps['size'];
+  readonly icon?: IconName;
+}
+
+/** Atom. Goes to another screen, with the look of a button. */
+export function ButtonLink({
+  variant = 'primary',
+  size = 'large',
+  icon,
+  className,
+  children,
+  ...rest
+}: ButtonLinkProps) {
+  return (
+    <a {...rest} className={classes(styles.button, styles[variant], styles[size], className)}>
+      {icon && <Icon name={icon} size={size === 'small' ? 12 : 16} />}
+      {children}
+    </a>
+  );
 }
 
 /** Atom. Starts an action. */

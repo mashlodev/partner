@@ -1,11 +1,14 @@
 export { Avatar } from './Avatar';
-export { Button } from './Button';
+export { Button, ButtonLink } from './Button';
 export { Card } from './Card';
 export { type Choice, Chips, Segmented } from './Choices';
 export { CodeInput } from './CodeInput';
 export { ICON_NAMES, Icon, type IconName } from './Icon';
-export { IconButton } from './IconButton';
+export { IconButton, IconLink } from './IconButton';
+export { Select } from './Select';
 export { SlotTile } from './SlotTile';
 export { type ChipStatus, StatusChip } from './StatusChip';
+export { Steps } from './Steps';
+export { Tag } from './Tag';
 export { TextField } from './TextField';
 export { Toggle } from './Toggle';

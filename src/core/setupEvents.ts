@@ -33,6 +33,7 @@ type NewMember = Pick<Member, 'id' | 'name' | 'halves' | 'hasApp' | 'addedBy' | 
   readonly partnersCompleted?: number | undefined;
   readonly isBanker?: boolean;
   readonly fromPeriod?: number;
+  readonly termsAcceptedAt?: Instant;
 };
 
 /** Checks and fills in a new member. Used while setting up and when replacing someone. */
@@ -162,6 +163,8 @@ export const setupHandlers: Handlers<SetupEvent> = {
         hasApp: true,
         addedBy: 'request',
         status: 'requested',
+        // The invite shows the terms, so asking to join accepts them (FR-04).
+        termsAcceptedAt: now,
       },
       now,
     );

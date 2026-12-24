@@ -40,9 +40,13 @@
   --status-late-tint: #fae4e4;
   --status-default: #ffffff;
   --status-default-fill: #a8302f;
+  /* Solid pill for good news, with white text. */
+  --status-paid-fill: #13703d;
+  --scrim: rgb(22 22 22 / 45%);
 
   --shadow-raised: 0 2px 6px rgb(0 0 0 / 6%);
   --shadow-floating: 0 6px 10px rgb(0 0 0 / 8%);
+  --shadow-ticket: 0 8px 16px rgb(0 0 0 / 8%);
 
   /* Compact type, in rem so it follows the browser's text size. Nothing is below 11px. */
   --text-xs: 0.6875rem;
@@ -60,6 +64,7 @@
   --radius-md: 0.75rem;
   --radius-tile: 0.875rem;
   --radius-card: 1.25rem;
+  --radius-hero: 2rem;
   --radius-full: 999px;
 
   --target: 2.75rem;
@@ -101,6 +106,7 @@
 
     --shadow-raised: 0 2px 6px rgb(0 0 0 / 40%);
     --shadow-floating: 0 6px 10px rgb(0 0 0 / 50%);
+    --shadow-ticket: 0 8px 16px rgb(0 0 0 / 40%);
   }
 }
 

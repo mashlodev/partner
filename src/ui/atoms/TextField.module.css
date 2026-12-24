@@ -65,3 +65,15 @@
 .invalid {
   border-color: var(--status-late);
 }
+
+.select {
+  appearance: none;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+/* The phone's own list uses these, so they follow the theme too. */
+.select option {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+}

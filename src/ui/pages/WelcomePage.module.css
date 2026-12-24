@@ -1,0 +1,52 @@
+.badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  margin-top: 1.5rem;
+  border: 1px solid var(--hero-line);
+  border-radius: var(--radius-full);
+  background: var(--hero-raised);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-display);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.text {
+  margin: 0.375rem 0 0.5rem;
+  color: var(--hero-ink-muted);
+  font-size: var(--text-md);
+}
+
+.first {
+  padding: 0.375rem 0.875rem;
+  border: 2px solid var(--ink-primary);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+
+.sample {
+  display: grid;
+  gap: 0.625rem;
+  padding: 0.875rem;
+  border: 1px dashed var(--line-control);
+  border-radius: var(--radius-card);
+}
+
+.sampleTitle {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.sampleText {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-sm);
+}

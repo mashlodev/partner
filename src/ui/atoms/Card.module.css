@@ -12,7 +12,8 @@
 }
 
 /* .card is repeated so this beats a row's own border reset, whatever order the files load in. */
-.card.rows > * + * {
+.card.rows > * + *,
+.card.rows > dl > * + * {
   border-top: 1px solid var(--line-default);
 }
 

@@ -1,0 +1,28 @@
+.mine {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.slot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 2px solid var(--accent-fill);
+  border-radius: var(--radius-tile);
+  font-weight: 600;
+}
+
+.words {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 500;
+}

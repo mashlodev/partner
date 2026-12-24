@@ -13,7 +13,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/core/**/*.ts'],
-      exclude: ['src/core/**/*.{test,perf}.ts', 'src/core/testing/**'],
+      exclude: ['src/core/**/*.{test,perf}.ts', 'src/core/sample/**'],
       thresholds: { lines: 95, functions: 95, branches: 95, statements: 95 },
     },
   },

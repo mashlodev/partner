@@ -1,0 +1,68 @@
+.screen {
+  display: flex;
+  flex-direction: column;
+  max-width: 24.375rem;
+  min-height: 100dvh;
+  margin: 0 auto;
+  /* The slide in would otherwise make the page scroll sideways for a moment. */
+  overflow-x: clip;
+}
+
+.skip {
+  position: absolute;
+  top: 0.5rem;
+  left: 50%;
+  z-index: 2;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-full);
+  background: var(--ink-primary);
+  color: var(--ink-inverse);
+  transform: translate(-50%, -200%);
+}
+
+.skip:focus {
+  transform: translate(-50%, 0);
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: 0.5rem 0.5rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  animation: push var(--motion-push);
+}
+
+.main:focus {
+  outline: none;
+}
+
+.content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem;
+}
+
+.footer {
+  display: grid;
+  gap: 0.625rem;
+  justify-items: center;
+  margin-top: auto;
+  padding-top: 0.5rem;
+}
+
+.main:not(:last-child) {
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+@keyframes push {
+  from {
+    transform: translateX(1.5rem);
+  }
+}
+
+@media print {
+  .footer {
+    display: none;
+  }
+}

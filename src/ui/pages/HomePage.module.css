@@ -1,0 +1,50 @@
+.top {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  width: 100%;
+  text-align: start;
+}
+
+.hello {
+  flex: 1;
+  min-width: 0;
+}
+
+.greeting {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+.next {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: center;
+}
+
+.clear {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.list {
+  padding: 0 0.75rem;
+}
+
+.all {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-compact);
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.add {
+  padding: 0 0.625rem;
+  border: 1px dashed var(--line-control);
+  border-radius: var(--radius-card);
+}

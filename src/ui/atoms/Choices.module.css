@@ -14,14 +14,17 @@
 
 .segmented {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.125rem;
   padding: 0.1875rem;
   border-radius: var(--radius-full);
   background: var(--bg-sunken);
 }
 
+/* Equal widths, moving to a second line only when a word would no longer fit. */
 .segmented .choice {
   flex: 1 1 0;
+  min-width: min-content;
 }
 
 .chips {

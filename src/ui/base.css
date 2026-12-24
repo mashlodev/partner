@@ -17,7 +17,8 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
   color: inherit;
 }
@@ -35,4 +36,42 @@ input {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Things one under another, with the usual gap. */
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem;
+}
+
+.side-by-side {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.5rem;
+  width: 100%;
+}
+
+/* Lists of links and rows, without the bullets. */
+:where(.plain-list) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Printing a slip or receipt leaves everything else off the page. */
+@media print {
+  body:has([data-print]) * {
+    visibility: hidden;
+  }
+
+  [data-print],
+  [data-print] * {
+    visibility: visible !important;
+  }
+
+  [data-print] {
+    position: absolute;
+    inset: 0 0 auto;
+  }
 }

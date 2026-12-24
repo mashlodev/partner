@@ -31,7 +31,8 @@ const RULES: Readonly<Record<EventType, readonly [Who, readonly Partner['status'
   'pair-halves': ['banker', DRAFT],
   'sort-slots': ['banker', DRAFT],
   ballot: ['banker', DRAFT],
-  'accept-terms': ['self', DRAFT],
+  // Someone added by hand may first open the partner after it starts.
+  'accept-terms': ['self', ['draft', 'active']],
   start: ['banker', DRAFT],
   cancel: ['banker', DRAFT],
   'record-throw': ['either', RUNNING],

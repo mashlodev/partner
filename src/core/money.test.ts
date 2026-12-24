@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { feeOn, netDraw, potMinor, slotPayouts, throwDue } from './money';
-import { anyFee, anyHand } from './testing/arbitraries';
+import { anyFee, anyHand } from './sample/arbitraries';
 import type { Fee } from './types';
 
 const HAND = 1_000_000; // J$10,000

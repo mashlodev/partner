@@ -9,7 +9,7 @@ import {
   resizeSlots,
   sortSlots,
 } from './slots';
-import { ok } from './testing/ok';
+import { ok } from './sample/ok';
 import type { Slot } from './types';
 
 const nobody = new Set<string>();

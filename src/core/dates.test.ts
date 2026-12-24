@@ -11,8 +11,9 @@ import {
   jamaicaDate,
   parseDate,
   periodDates,
+  weekday,
 } from './dates';
-import { anyDate } from './testing/arbitraries';
+import { anyDate } from './sample/arbitraries';
 
 const office = { startDate: '2026-09-30', dueDay: 28, drawDay: 30, nHands: 12 };
 const office2027 = { ...office, startDate: '2027-01-30' };
@@ -170,5 +171,17 @@ describe('jamaicaDate', () => {
         },
       ),
     );
+  });
+});
+
+describe('weekday', () => {
+  it.each([
+    ['2026-12-28', 1],
+    ['2026-12-30', 3],
+    ['2027-01-30', 6],
+    ['2020-02-29', 6],
+    ['2023-01-01', 0],
+  ])('%s is day %i of the week', (date, day) => {
+    expect(weekday(date)).toBe(day);
   });
 });
