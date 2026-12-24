@@ -1,0 +1,17 @@
+:root {
+  color-scheme: light dark;
+  font-family: 'Geist Variable', system-ui, sans-serif;
+  /* 14px at the default browser setting; scales with the user's font size. */
+  font-size: 87.5%;
+  line-height: 1.45;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
