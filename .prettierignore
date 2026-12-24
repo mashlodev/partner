@@ -1,7 +1,10 @@
 dist
 dist-server
+dist-staging
 coverage
 playwright-report
 test-results
 package-lock.json
 docs
+supabase/.temp
+supabase/.branches

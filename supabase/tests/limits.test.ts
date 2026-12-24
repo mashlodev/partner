@@ -106,6 +106,40 @@ describe('guessing codes', () => {
   });
 });
 
+describe('sharing a network with someone who is guessing', () => {
+  it('lets phones already in carry on, and still makes new phones wait', async () => {
+    const shared = network();
+    const bankerPhone = shared.phone();
+    const { made, devon } = await partner(bankerPhone);
+    await ok(bankerPhone.getBoard(made));
+    const guesser = shared.phone();
+    await Promise.all(Array.from({ length: 60 }, () => guesser.previewPartner('ZZZ2222')));
+
+    expect(await codeOf(bankerPhone.getBoard(made))).toBe('ok');
+    const event = {
+      type: 'add-member',
+      memberId: 'winston',
+      name: 'Winston',
+      halves: 2,
+      hasApp: true,
+    } as const;
+    expect(await codeOf(bankerPhone.send(made, randomUUID(), event))).toBe('ok');
+
+    // The same answer for a real partner and a made-up one, even with the right code.
+    expect(await codeOf(guesser.getBoard(devon))).toBe('TOO_MANY_TRIES');
+    expect(await codeOf(guesser.getBoard({ ...devon, partnerCode: 'ZZZ2222' }))).toBe(
+      'TOO_MANY_TRIES',
+    );
+    // Being in one partner doesn't help with searching for others.
+    expect(await codeOf(bankerPhone.getBoard({ ...made, partnerCode: 'ZZZ2222' }))).toBe(
+      'TOO_MANY_TRIES',
+    );
+    // Phones already in still can't guess codes.
+    const wrong = { partnerCode: made.partnerCode, memberCode: 'AAAAAA' };
+    expect(await codeOf(bankerPhone.getBoard(wrong))).toBe('CODE_NOT_RECOGNISED');
+  });
+});
+
 describe('filling the database', () => {
   it('limits new partners from one network', async () => {
     const { phone, wait } = network();

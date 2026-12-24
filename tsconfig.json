@@ -19,5 +19,5 @@
     "allowImportingTsExtensions": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "e2e", "supabase/tests", "*.config.ts"]
+  "include": ["src", "e2e", "e2e-staging", "supabase/tests", "*.config.ts"]
 }

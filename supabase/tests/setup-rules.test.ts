@@ -104,7 +104,7 @@ it.concurrent.each(SEEDS)(
           }
         },
       ),
-      { numRuns: RUNS, seed },
+      { numRuns: RUNS, seed, endOnFailure: true },
     );
   },
 );

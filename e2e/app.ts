@@ -67,6 +67,8 @@ export async function check(page: Page) {
     }),
     `sideways scrolling on ${screen}`,
   ).toBeLessThanOrEqual(0);
+  // Browsers don't pass on a submit from a form inside a form, so the page would reload.
+  await expect(page.locator('form form'), `form inside a form on ${screen}`).toHaveCount(0);
   // A dialog hides the page behind it, so count headings only without one.
   if ((await page.getByRole('dialog').count()) === 0)
     await expect(page.getByRole('heading', { level: 1 }), `h1 on ${screen}`).toHaveCount(1);

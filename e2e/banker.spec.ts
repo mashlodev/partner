@@ -22,7 +22,10 @@ test('Banker · set up a partner', async ({ page }) => {
   await press(page, /^Draw order/);
   await check(page);
   await page.getByRole('switch', { name: 'Lock early draws' }).click();
+  await check(page);
   await press(page, 'Done');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(new URL(page.url()).search, 'the page reloaded').toBe('');
   await press(page, 'Continue to members');
 
   await h1(page, 'Members & draw order');

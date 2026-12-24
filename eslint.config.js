@@ -6,7 +6,16 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'dist-server', 'coverage', 'playwright-report', 'test-results'] },
+  {
+    ignores: [
+      'dist',
+      'dist-server',
+      'dist-staging',
+      'coverage',
+      'playwright-report',
+      'test-results',
+    ],
+  },
   js.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],
@@ -41,6 +50,7 @@ export default tseslint.config(
   {
     files: [
       'e2e/**/*.ts',
+      'e2e-staging/**/*.ts',
       'supabase/tests/**/*.ts',
       '**/*.test.{ts,tsx}',
       '**/*.perf.ts',

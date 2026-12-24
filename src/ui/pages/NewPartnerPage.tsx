@@ -373,82 +373,85 @@ function TermsForm({ terms, onChange, onSubmit, busy, error }: TermsFormProps) {
     setProblems([]);
   };
   return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        const found = termsProblems(terms);
-        setProblems(found);
-        if (found.length === 0) onSubmit();
-      }}
-    >
-      <Screen
-        title="Set the terms"
-        footer={
-          <Button type="submit" busy={busy}>
-            Continue to members
-          </Button>
-        }
+    <>
+      <form
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          const found = termsProblems(terms);
+          setProblems(found);
+          if (found.length === 0) onSubmit();
+        }}
       >
-        <SetupBar step={2} backHref={links.newPartner} />
-        <PageTitle
+        <Screen
           title="Set the terms"
-          text="Members see and accept these before they join. Locked once the partner starts."
+          footer={
+            <Button type="submit" busy={busy}>
+              Continue to members
+            </Button>
+          }
+        >
+          <SetupBar step={2} backHref={links.newPartner} />
+          <PageTitle
+            title="Set the terms"
+            text="Members see and accept these before they join. Locked once the partner starts."
+          />
+          <Card layout="rows">
+            {row('handMinor', 'Hand amount', formatMoney(terms.handMinor))}
+            <Stepper
+              label="Number of hands"
+              value={terms.nHands}
+              min={2}
+              max={100}
+              onChange={(nHands) => {
+                change({ nHands });
+              }}
+            />
+            <dl style={{ margin: 0 }}>
+              <KVRow label="How often" value="Monthly" />
+            </dl>
+          </Card>
+          <Card layout="rows">
+            {row(
+              'startDate',
+              'Start date',
+              terms.startDate ? formatDate(terms.startDate, 'full') : 'Choose',
+            )}
+            {row('dueDay', 'Throw due', `${ordinal(terms.dueDay)} of each month`)}
+            {row('drawDay', 'Draw day', `${ordinal(terms.drawDay)} of each month`)}
+            {row('graceDays', 'Grace period', plural(terms.graceDays, 'day'))}
+          </Card>
+          <Card layout="rows">
+            {row('fee', 'Banker’s fee', feeText(terms.fee))}
+            {row('order', 'Draw order', DRAW_METHODS[terms.drawMethod])}
+          </Card>
+          <Card tone="hero">
+            <div className={styles.pot}>
+              <span>Each draw</span>
+              <Amount minor={pot.minor} tone="hero" />
+            </div>
+            <p className={styles.potText}>{pot.text}</p>
+          </Card>
+          {problems.map((problem) => (
+            <Notice key={`${problem.field}-${problem.code}`} title="Check the terms">
+              {errorText(problem)}
+            </Notice>
+          ))}
+          {error && <Notice title="The terms weren’t saved">{errorText(error)}</Notice>}
+        </Screen>
+      </form>
+      {/* Outside the form: browsers don’t pass on a submit from a form inside a form. */}
+      {editing && (
+        <TermsSheet
+          editing={editing}
+          terms={terms}
+          onChange={change}
+          onClose={() => {
+            setEditing(null);
+          }}
         />
-        <Card layout="rows">
-          {row('handMinor', 'Hand amount', formatMoney(terms.handMinor))}
-          <Stepper
-            label="Number of hands"
-            value={terms.nHands}
-            min={2}
-            max={100}
-            onChange={(nHands) => {
-              change({ nHands });
-            }}
-          />
-          <dl style={{ margin: 0 }}>
-            <KVRow label="How often" value="Monthly" />
-          </dl>
-        </Card>
-        <Card layout="rows">
-          {row(
-            'startDate',
-            'Start date',
-            terms.startDate ? formatDate(terms.startDate, 'full') : 'Choose',
-          )}
-          {row('dueDay', 'Throw due', `${ordinal(terms.dueDay)} of each month`)}
-          {row('drawDay', 'Draw day', `${ordinal(terms.drawDay)} of each month`)}
-          {row('graceDays', 'Grace period', plural(terms.graceDays, 'day'))}
-        </Card>
-        <Card layout="rows">
-          {row('fee', 'Banker’s fee', feeText(terms.fee))}
-          {row('order', 'Draw order', DRAW_METHODS[terms.drawMethod])}
-        </Card>
-        <Card tone="hero">
-          <div className={styles.pot}>
-            <span>Each draw</span>
-            <Amount minor={pot.minor} tone="hero" />
-          </div>
-          <p className={styles.potText}>{pot.text}</p>
-        </Card>
-        {problems.map((problem) => (
-          <Notice key={`${problem.field}-${problem.code}`} title="Check the terms">
-            {errorText(problem)}
-          </Notice>
-        ))}
-        {error && <Notice title="The terms weren’t saved">{errorText(error)}</Notice>}
-        {editing && (
-          <TermsSheet
-            editing={editing}
-            terms={terms}
-            onChange={change}
-            onClose={() => {
-              setEditing(null);
-            }}
-          />
-        )}
-      </Screen>
-    </form>
+      )}
+    </>
   );
 }
 

@@ -25,6 +25,7 @@
     "test:e2e": "playwright test",
     "build:db": "vite build --mode local-database --outDir dist-server",
     "test:e2e:db": "npm run build:db && E2E_SERVER=1 playwright test",
+    "test:e2e:staging": "vite build --mode staging --outDir dist-staging && playwright test --config playwright.staging.config.ts",
     "size": "size-limit"
   },
   "dependencies": {

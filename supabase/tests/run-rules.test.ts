@@ -52,7 +52,7 @@ it.concurrent.each(SEEDS)('follows the same rules as the app while running (%i)'
         expect(await value('select app.broken_link($1)', [made.id])).toBeNull();
       },
     ),
-    { numRuns: RUNS, seed },
+    { numRuns: RUNS, seed, endOnFailure: true },
   );
 });
 
