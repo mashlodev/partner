@@ -51,10 +51,6 @@ jobs:
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci
       - run: npm run build
-        env:
-          # Empty until Supabase exists; the app then runs in demo mode.
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
       - run: npm run size
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run test:e2e
@@ -64,10 +60,41 @@ jobs:
           name: playwright-report
           path: playwright-report
           retention-days: 7
-      # Deploy exactly the files that were tested.
+      # The published site stays on sample data until the repository variable USE_SUPABASE is "true".
+      # The database job runs these same tests on the app connected to a server.
+      - name: Build again for the shared database
+        if: vars.USE_SUPABASE == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          test -n "$VITE_SUPABASE_URL"
+          test -n "$VITE_SUPABASE_ANON_KEY"
+          case "$VITE_SUPABASE_ANON_KEY" in sb_secret_*) echo 'That is the secret key'; exit 1;; esac
+          npm run build
+          npm run size
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with: { path: dist }
+
+  database:
+    name: Database and Playwright on it
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      BASE_PATH: ${{ vars.BASE_PATH }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      # A new, empty database on this machine. No hosted project is involved.
+      - run: npm run db:start > /dev/null
+      - run: npm run db:lint
+      - run: npm run test:db
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:e2e:db
 
   security:
     name: Dependency and secret scan

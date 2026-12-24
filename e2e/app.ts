@@ -1,8 +1,18 @@
 import AxeBuilder from '@axe-core/playwright';
 import { type Locator, type Page, test as base, expect } from '@playwright/test';
+import { DEMO_BANKER, DEMO_MEMBER } from '../src/shell/demo';
+import { SERVER, sampleServer } from './server';
 
 /** Fails a test on any error, failed request or request to another site. */
-export const test = base.extend<{ problems: string[] }>({
+export const test = base.extend<{ problems: string[]; server: undefined }>({
+  // With E2E_SERVER set, the same tests run on the local database instead of the demo.
+  server: [
+    async ({ page }, use) => {
+      if (SERVER) await sampleServer(page);
+      await use(undefined);
+    },
+    { auto: true },
+  ],
   problems: [
     async ({ page, baseURL }, use) => {
       const problems: string[] = [];
@@ -11,7 +21,10 @@ export const test = base.extend<{ problems: string[] }>({
       page.on('response', (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`));
       page.on('request', (r) => {
         const url = new URL(r.url());
-        if (url.protocol.startsWith('http') && url.origin !== new URL(baseURL!).origin)
+        if (
+          url.protocol.startsWith('http') &&
+          ![new URL(baseURL!).origin, SERVER].includes(url.origin)
+        )
           problems.push(`outside request: ${url.origin}`);
       });
       await use(problems);
@@ -59,9 +72,21 @@ export async function check(page: Page) {
     await expect(page.getByRole('heading', { level: 1 }), `h1 on ${screen}`).toHaveCount(1);
 }
 
+/** Presses the demo's button, or saves the same partners on this phone as it would. */
+export async function viewAs(page: Page, role: 'member' | 'banker') {
+  if (!SERVER) return press(page, role === 'member' ? 'View as a member' : 'View as the banker');
+  await page.evaluate(
+    (saved) => {
+      localStorage.setItem('partner.saved', JSON.stringify(saved));
+    },
+    role === 'member' ? DEMO_MEMBER : DEMO_BANKER,
+  );
+  await page.reload();
+}
+
 export async function openAs(page: Page, role: 'member' | 'banker') {
   await page.goto('./');
-  await press(page, role === 'member' ? 'View as a member' : 'View as the banker');
+  await viewAs(page, role);
   await h1(page, 'Good evening');
 }
 export const visit = (page: Page, path: string) => page.goto(`./#${path}`);

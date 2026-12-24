@@ -1,12 +1,16 @@
 import { defineConfig, devices } from '@playwright/test';
 import { basePath } from './src/core/basePath.ts';
 
-const url = `http://localhost:4173${basePath(process.env.GITHUB_REPOSITORY, process.env.BASE_PATH)}`;
+// E2E_SERVER=1 tests the app on the local database (npx supabase start) instead of the demo.
+const onServer = !!process.env.E2E_SERVER;
+const port = onServer ? 4174 : 4173;
+const url = `http://localhost:${port}${basePath(process.env.GITHUB_REPOSITORY, process.env.BASE_PATH)}`;
 const chrome = devices['Desktop Chrome'];
 
 // Tests the production build, so run `npm run build` first with the same environment.
 export default defineConfig({
   testDir: 'e2e',
+  ...(onServer && { globalSetup: './supabase/tests/setup.ts' }),
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
@@ -19,7 +23,7 @@ export default defineConfig({
     { name: 'dark', use: { ...chrome, colorScheme: 'dark' } },
   ],
   webServer: {
-    command: 'npm run preview -- --port 4173 --strictPort',
+    command: `npm run preview -- --port ${port} --strictPort${onServer ? ' --outDir dist-server' : ''}`,
     url,
     reuseExistingServer: false,
   },

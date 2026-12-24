@@ -1,7 +1,7 @@
 import type { EventOf, EventType, Handler } from './events';
 import { findMember, hasDrawn } from './ledger';
 import { runHandlers } from './runEvents';
-import { isBlank } from './setup';
+import { isBlank, tooLong } from './setup';
 import { setupHandlers } from './setupEvents';
 import { type Event, type Failure, type Instant, type LogEntry, type Partner, fail } from './types';
 
@@ -130,6 +130,8 @@ export function apply(
   if (!mayDo(state, event)) return fail('NOT_ALLOWED', 'by');
   if (!RULES[event.type][1].includes(state.status)) return fail('WRONG_STATUS', 'status');
   if ('reason' in event && isBlank(event.reason)) return fail('REASON_REQUIRED', 'reason');
+  const long = tooLong(event);
+  if (long) return long;
 
   const change = handle(state, event, now);
   if ('error' in change) return change;

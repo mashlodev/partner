@@ -1,13 +1,13 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { apply, createPartner } from './reducer';
+import { apply } from './reducer';
 import { memberStatus, periodSummary, reconcile } from './status';
+import { anyGroup, anyStep, start, toBody } from './sample/anyEvents';
 import { anyFee } from './sample/arbitraries';
 import { ok } from './sample/ok';
 import {
   BANKER,
   NOW,
-  OFFICE_TERMS,
   TODAY,
   as,
   officeDecember,
@@ -475,133 +475,6 @@ function freeze<T>(value: T): T {
 }
 
 describe('any sequence of events', () => {
-  const nat = fc.nat(1000);
-  const anyStep = fc.record({ kind: nat, a: nat, b: nat, c: nat, days: fc.nat(9) });
-  const anyGroup = fc.array(fc.constantFrom('whole', 'pair', 'one-and-half'), {
-    minLength: 1,
-    maxLength: 4,
-  });
-  const pick = <T>(list: readonly T[], n: number): T | undefined =>
-    list[n % Math.max(1, list.length)];
-
-  function start(
-    groups: string[],
-    fee: typeof OFFICE_TERMS.fee,
-    lastDrawerExempt: boolean,
-  ): Partner {
-    const hands = groups.flatMap((g) =>
-      g === 'whole' ? [[2]] : g === 'pair' ? [[1, 1]] : [[3, 1]],
-    );
-    const nHands = 1 + hands.flat().reduce((x, y) => x + y, 0) / 2;
-    // An odd number of cents per half hand, to make rounding matter.
-    const terms = { ...OFFICE_TERMS, handMinor: 1_000_002, nHands, fee, lastDrawerExempt };
-    let s = ok(createPartner(terms, { id: 'm0', name: 'Banker', halves: 2 }, NOW)).state;
-    let n = 0;
-    for (const group of hands) {
-      // The second member of a pair asks for the slot holding the first one's half.
-      let slot: number | undefined;
-      for (const halves of group) {
-        const memberId = `m${String(++n)}`;
-        const hasApp = n % 3 !== 0;
-        s = step(s, BANKER, {
-          type: 'add-member',
-          memberId,
-          name: memberId,
-          halves,
-          hasApp,
-          ...(slot !== undefined && { slot }),
-        });
-        slot = s.slots.find((x) => x.shares.length === 1 && x.shares[0]?.halves === 1)?.position;
-      }
-    }
-    return step(s, BANKER, { type: 'start' });
-  }
-
-  function toBody(
-    s: Partner,
-    { kind, a, b, c }: { kind: number; a: number; b: number; c: number },
-    today: string,
-  ): EventBody {
-    const period = (b % s.terms.nHands) + 1;
-    const member = pick(s.members, a)!;
-    const throwId = pick(s.throws, a)?.id ?? 'none';
-    const drawId = pick(s.draws, a)?.id ?? 'none';
-    // Mostly a swap still open, and the next owner who has not agreed, so that some get approved.
-    const open = s.swaps.filter((x) => x.status === 'open');
-    const swap = pick(open.length > 0 && c % 4 !== 0 ? open : s.swaps, a);
-    const waitingFor = swap?.slots
-      .flatMap((p) => s.slots[p - 1]?.shares ?? [])
-      .find((x) => !swap.agreedBy.includes(x.memberId))?.memberId;
-    const reason = 'why';
-    const amountMinor = c % 3 === 0 ? 1 + c : (s.terms.handMinor / 2) * member.halves;
-    const mine = s.slots.find((x) => x.shares.some((y) => y.memberId === member.id))?.position ?? 1;
-    const all: EventBody[] = [
-      {
-        type: 'record-throw',
-        memberId: member.id,
-        period,
-        amountMinor,
-        method: 'cash',
-        paidOn: today,
-      },
-      {
-        type: 'record-throw',
-        memberId: member.id,
-        period,
-        amountMinor,
-        method: 'cash',
-        paidOn: today,
-      },
-      {
-        type: 'record-throw',
-        memberId: member.id,
-        period,
-        amountMinor,
-        method: 'lynk',
-        paidOn: today,
-      },
-      {
-        type: 'confirm-throw',
-        throwId: s.throws.find((t) => t.status === 'pending')?.id ?? 'none',
-      },
-      { type: 'reject-throw', throwId, reason },
-      { type: 'reverse-throw', throwId, reason },
-      { type: 'pay-draw', period, method: 'bank', shortReason: reason },
-      {
-        type: 'acknowledge-draw',
-        drawId,
-        memberId: s.draws.find((d) => d.id === drawId)?.payouts[0]?.memberId ?? 'none',
-      },
-      {
-        type: 'dispute-draw',
-        drawId,
-        memberId: s.draws.find((d) => d.id === drawId)?.payouts[0]?.memberId ?? 'none',
-        reason,
-      },
-      { type: 'reverse-draw', drawId, reason },
-      { type: 'request-swap', memberId: member.id, slots: [mine, period], reason },
-      {
-        type: 'agree-swap',
-        swapId: swap?.id ?? 'none',
-        memberId: (b % 4 === 0 ? undefined : waitingFor) ?? member.id,
-      },
-      { type: 'approve-swap', swapId: swap?.id ?? 'none' },
-      { type: 'decline-swap', swapId: c % 4 === 0 ? (swap?.id ?? 'none') : 'none' },
-      { type: 'mark-default', memberId: member.id, reason },
-      {
-        type: 'replace-member',
-        oldMemberId: member.id,
-        memberId: `n${String(a)}-${String(b)}`,
-        name: 'New',
-        hasApp: true,
-        reason,
-      },
-      { type: c % 2 === 0 ? 'pause' : 'resume', reason },
-      { type: 'resume' },
-    ];
-    return pick(all, kind)!;
-  }
-
   it('always reconciles, never edits a confirmed throw and never changes who holds how many hands', async () => {
     const accepted = new Map<string, number>();
     await fc.assert(

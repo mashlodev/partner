@@ -39,6 +39,7 @@ const SENTENCES: Readonly<Record<PortErrorCode, Sentence>> = {
 
   // Setting up
   NAME_REQUIRED: 'Enter a name.',
+  TOO_LONG: 'That’s too long. Shorten it, then try again.',
   HAND_INVALID: 'Enter a hand amount that can be split in two, such as 10,000.',
   HANDS_INVALID: 'Choose a number of hands that fits this partner.',
   DATE_INVALID: 'Choose a date.',

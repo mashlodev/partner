@@ -1,10 +1,12 @@
 node_modules
 dist
+dist-server
 coverage
 playwright-report
 test-results
 .env
 .env.*
 !.env.example
+!.env.local-database
 .DS_Store
 *.log

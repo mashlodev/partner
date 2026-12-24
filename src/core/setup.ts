@@ -1,13 +1,37 @@
 import { parseDate, periodDates } from './dates';
 import { feeOn, netDraw, potMinor, slotPayouts } from './money';
 import { halvesIn, lockedSlotProblems } from './slots';
-import type { CoreError, ErrorCode, Member, Partner, PlainDate, Terms } from './types';
+import {
+  type CoreError,
+  type ErrorCode,
+  type Failure,
+  type Member,
+  type Partner,
+  type PlainDate,
+  type Terms,
+  fail,
+} from './types';
 
 /** Keeps every sum and percentage well inside exact integers, even with 100 hands. */
 const MAX_HAND_MINOR = 1_000_000_000;
 
 const isWhole = (n: number, min: number, max: number) =>
   Number.isInteger(n) && n >= min && n <= max;
+
+/** The most characters each thing people type may have. The database has the same limits. */
+const LONGEST = { name: 80, phone: 30, reason: 300, ref: 80, shortReason: 300 } as const;
+
+/** The first field that is too long, if any. */
+export function tooLong(typed: object): Failure | null {
+  const fields = Object.keys(LONGEST) as (keyof typeof LONGEST)[];
+  const values: Partial<Record<string, unknown>> = { ...typed };
+  const field = fields.find((name) => {
+    const text = values[name];
+    // Counted in whole characters, as the database does, so an emoji is one.
+    return typeof text === 'string' && Array.from(text).length > LONGEST[name];
+  });
+  return field === undefined ? null : fail('TOO_LONG', field);
+}
 
 export const isBlank = (text: string): boolean => text.trim() === '';
 
@@ -24,6 +48,7 @@ export function validateTerms(terms: Terms): CoreError[] {
   const handsOk = isWhole(nHands, 2, 100);
   const checks: [boolean, ErrorCode, keyof Terms][] = [
     [!isBlank(terms.name), 'NAME_REQUIRED', 'name'],
+    [tooLong({ name: terms.name }) === null, 'TOO_LONG', 'name'],
     [handOk, 'HAND_INVALID', 'handMinor'],
     [handsOk, 'HANDS_INVALID', 'nHands'],
     [parseDate(terms.startDate) !== null, 'DATE_INVALID', 'startDate'],

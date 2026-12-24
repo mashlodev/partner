@@ -1,10 +1,10 @@
-import { check, expect, follow, h1, openAs, press, test, visit } from './app';
+import { check, expect, follow, h1, openAs, press, test, viewAs, visit } from './app';
 
 test('Member · everyday: throw, receipt, swap and activity', async ({ page }) => {
   await page.goto('./');
   await h1(page, 'Partner');
   await check(page);
-  await press(page, 'View as a member');
+  await viewAs(page, 'member');
   await expect(page.getByText('Due Mon 28 Dec · 5 days left')).toBeVisible();
   await check(page);
 

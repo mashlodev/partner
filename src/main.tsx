@@ -3,14 +3,16 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { HashRouter } from 'react-router';
 import { App } from './App';
-import { ServicesProvider, createDemoServices } from './shell/services';
+import { ServicesProvider, createDemoServices, createLiveServices } from './shell/services';
 import './ui/base.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
 
-// There is no server yet, so every build runs on sample data.
-const services = createDemoServices();
+// Both are set when the app is built. Without them it runs on sample data.
+const url = import.meta.env.VITE_SUPABASE_URL;
+const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const services = url && key ? createLiveServices(url, key) : createDemoServices();
 
 createRoot(root).render(
   <StrictMode>

@@ -269,6 +269,7 @@ export type ErrorCode =
   | 'THRESHOLD_INVALID'
   | 'THROW_NOT_FOUND'
   | 'THROW_NOT_PENDING'
+  | 'TOO_LONG'
   | 'WRONG_STATUS';
 
 export interface CoreError {

@@ -22,13 +22,15 @@ interface MemberCode {
 interface PartnerRecord {
   partner: Partner;
   readonly bankerKey: string;
-  /** The id createPartner was sent with. */
+  /** The phone and the id createPartner was sent with. */
   readonly createdBy: string;
   codes: readonly MemberCode[];
   /** Codes that used to work, so a signed-out phone gets a clear answer. */
   retired: readonly string[];
   /** Member codes issued by a reset, by the id it was sent with. */
   resets: Readonly<Record<string, string>>;
+  /** Members who asked to join, by the phone and id they asked with. */
+  joins?: Readonly<Record<string, string>>;
 }
 
 /** Plain data, so it can be written to the phone's storage as it is. */
@@ -197,6 +199,10 @@ export function createMemoryAdapter(
     if (isNew) {
       if (event.type === 'remove-member') retireCode(record, event.memberId);
       if (event.type === 'replace-member') retireCode(record, event.oldMemberId);
+      // Anyone never approved is left out, so their code must not open the started partner.
+      if (event.type === 'start')
+        for (const { memberId } of record.codes)
+          if (!findMember(record.partner, memberId)) retireCode(record, memberId);
       if (
         ['add-member', 'replace-member', 'request-join'].includes(event.type) &&
         'memberId' in event
@@ -206,12 +212,23 @@ export function createMemoryAdapter(
     return result;
   }
 
-  // Only the events that make a member hand back a code, and only to whoever sent them.
-  function issuedBy(record: PartnerRecord, event: EventBody): Pick<Sent, 'memberCode'> {
+  // Only the events that make a member hand back a code, and only to the banker. Members can see
+  // event ids in the log, so one of them could send the same id again.
+  function issuedBy(
+    record: PartnerRecord,
+    viewer: Board['viewer'],
+    event: EventBody,
+  ): Pick<Sent, 'memberCode'> {
+    if (viewer.role !== 'banker') return {};
     if (event.type !== 'add-member' && event.type !== 'replace-member') return {};
     const code = record.codes.find((c) => c.memberId === event.memberId)?.code;
     return code === undefined ? {} : { memberCode: code };
   }
+
+  /** Only the phone that sent a request may send it again and get the same answer. */
+  const sentBy = (id: string) => `${deviceId} ${id}`;
+  /** Everyone can see member and event ids, so they must not lead back to a request. */
+  const unlinkedId = () => makeBankerKey(nextByte);
 
   const answer = <T>(work: () => T): Promise<T> => Promise.resolve().then(work);
 
@@ -258,9 +275,9 @@ export function createMemoryAdapter(
 
     createPartner: (id, terms, banker) =>
       answer(() => {
-        const already = Object.entries(data.partners).find(([, r]) => r.createdBy === id);
+        const already = Object.entries(data.partners).find(([, r]) => r.createdBy === sentBy(id));
         if (already) return { partnerCode: already[0], bankerKey: already[1].bankerKey };
-        const created = createPartner(terms, { id: `banker-${id}`, ...banker }, now());
+        const created = createPartner(terms, { id: `banker-${unlinkedId()}`, ...banker }, now());
         if ('error' in created) return created;
         const partnerCode = unused(
           () => makePartnerCode(terms.name, nextByte),
@@ -270,7 +287,7 @@ export function createMemoryAdapter(
         data.partners[partnerCode] = {
           partner: created.state,
           bankerKey,
-          createdBy: id,
+          createdBy: sentBy(id),
           codes: [],
           retired: [],
           resets: {},
@@ -283,11 +300,15 @@ export function createMemoryAdapter(
       answer(() => {
         const record = find(partnerCode);
         if (!record) return notFound();
-        const memberId = `member-${id}`;
-        const event: EventBody = { type: 'request-join', memberId, ...request };
-        const result = applyEvent(record, id, { role: 'guest' }, event);
-        if ('error' in result) return result;
-        changed();
+        const earlier = record.joins?.[sentBy(id)];
+        const memberId = earlier ?? `member-${unlinkedId()}`;
+        if (earlier === undefined) {
+          const event: EventBody = { type: 'request-join', memberId, ...request };
+          const result = applyEvent(record, unlinkedId(), { role: 'guest' }, event);
+          if ('error' in result) return result;
+          record.joins = { ...record.joins, [sentBy(id)]: memberId };
+          changed();
+        }
         const memberCode = record.codes.find((c) => c.memberId === memberId)?.code;
         return memberCode === undefined
           ? refuse({ code: 'MEMBER_NOT_FOUND', field: 'name' })
@@ -299,12 +320,14 @@ export function createMemoryAdapter(
         const found = authenticate(credential);
         if ('error' in found) return found;
         const { record, viewer } = found;
+        // Asking to join has its own function, which hands the code to the person asking.
+        if (event.type === 'request-join') return refuse({ code: 'NOT_ALLOWED', field: 'by' });
         const result = applyEvent(record, id, viewer, event);
         if ('error' in result) return result;
         changed();
         return {
           board: boardOf(credential.partnerCode, record, viewer),
-          ...issuedBy(record, event),
+          ...issuedBy(record, viewer, event),
         };
       }),
 

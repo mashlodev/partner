@@ -1,6 +1,6 @@
 import type { Handlers } from './events';
 import { findMember } from './ledger';
-import { isBlank, trustedIds, validateSetup, validateTerms } from './setup';
+import { isBlank, tooLong, trustedIds, validateSetup, validateTerms } from './setup';
 import { ballot, moveSlot, pairHalves, placeMember, resizeSlots, sortSlots } from './slots';
 import {
   type Failure,
@@ -92,6 +92,7 @@ export function createPartner(
   const problem = validateTerms(terms)[0];
   if (problem) return { error: problem };
   if (isBlank(banker.name)) return fail('NAME_REQUIRED', 'bankerName');
+  if (tooLong({ name: banker.name })) return fail('TOO_LONG', 'bankerName');
   const { slot, ...person } = banker;
   const added = newMember(
     [],

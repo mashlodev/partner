@@ -241,6 +241,65 @@ export function dataPortContract(name: string, start: () => Harness): void {
       expect(second.memberCode).toBe(first.memberCode);
     });
 
+    it('gives nothing to someone who sends another phone’s request again', async () => {
+      const creating = id();
+      const first = await ok(marcia.createPartner(creating, TERMS, { name: 'M', halves: 2 }));
+      const copy = await ok(devon.createPartner(creating, TERMS, { name: 'M', halves: 2 }));
+      expect(copy.partnerCode).not.toBe(first.partnerCode);
+
+      const joining = id();
+      const request = { name: 'Rushane Clarke', halves: 2 };
+      const theirs = await ok(
+        server.phone('rushane-phone').requestJoin(joining, partnerCode, request),
+      );
+      const other = await ok(devon.requestJoin(joining, partnerCode, request));
+      expect(other.memberCode).not.toBe(theirs.memberCode);
+
+      // Members can see event ids in the log.
+      const adding = id();
+      const event = {
+        type: 'add-member',
+        memberId: 'kemar',
+        name: 'Kemar Williams',
+        halves: 2,
+        hasApp: true,
+      } as const;
+      await ok(marcia.send(banker, adding, event));
+      const board = await ok(devon.getBoard(asDevon()));
+      expect(board.partner.log.map((entry) => entry.id)).toContain(adding);
+      expect(await ok(devon.send(asDevon(), adding, event))).not.toHaveProperty('memberCode');
+    });
+
+    it('shows no id that leads back to a request for a code', async () => {
+      const creating = id();
+      const made = await ok(marcia.createPartner(creating, TERMS, { name: 'M', halves: 2 }));
+      const joining = id();
+      await ok(devon.requestJoin(joining, made.partnerCode, { name: 'D', halves: 2 }));
+      const board = JSON.stringify(await ok(marcia.getBoard(made)));
+      expect(board).not.toContain(creating);
+      expect(board).not.toContain(joining);
+    });
+
+    it('stops the code of someone never approved once the partner starts', async () => {
+      const rushane = server.phone('rushane-phone');
+      const { memberCode } = await ok(
+        rushane.requestJoin(id(), partnerCode, { name: 'Rushane Clarke', halves: 2 }),
+      );
+      await add('kemar', 'Kemar Williams');
+      await ok(marcia.send(banker, id(), { type: 'start' }));
+      expect((await refused(rushane.getBoard({ partnerCode, memberCode }))).code).toBe(
+        'CODE_RESET',
+      );
+    });
+
+    it('refuses text that is too long and names the field', async () => {
+      const long = { name: 'x'.repeat(81), halves: 2 };
+      expect(await refused(devon.requestJoin(id(), partnerCode, long))).toEqual({
+        code: 'TOO_LONG',
+        field: 'name',
+      });
+    });
+
     it('returns the core reason and field when an event is refused, and changes nothing', async () => {
       const before = await ok(marcia.getBoard(banker));
       const start = await refused(marcia.send(banker, id(), { type: 'start' }));

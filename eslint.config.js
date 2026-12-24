@@ -6,7 +6,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', 'playwright-report', 'test-results'] },
+  { ignores: ['dist', 'dist-server', 'coverage', 'playwright-report', 'test-results'] },
   js.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],
@@ -39,7 +39,13 @@ export default tseslint.config(
     rules: { 'no-restricted-imports': ['error', { patterns: ['**/core/money'] }] },
   },
   {
-    files: ['e2e/**/*.ts', '**/*.test.{ts,tsx}', '**/*.perf.ts', 'src/core/sample/**'],
+    files: [
+      'e2e/**/*.ts',
+      'supabase/tests/**/*.ts',
+      '**/*.test.{ts,tsx}',
+      '**/*.perf.ts',
+      'src/core/sample/**',
+    ],
     rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
   },
   prettier,

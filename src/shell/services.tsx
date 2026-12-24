@@ -20,6 +20,7 @@ import type { Board, Credential, DataPort, PortError, PortFailure, Result, Sent 
 import { DEMO_BANKER, DEMO_MEMBER, DEMO_START, demoServer } from './demo';
 import { type Device, type SavedPartner, createDevice, credentialOf } from './device';
 import { type ServerData, createMemoryAdapter } from './memoryAdapter';
+import { createSupabaseAdapter } from './supabaseAdapter';
 
 export interface Demo {
   /** Saves the sample partners on this phone, from one side of the app. */
@@ -50,7 +51,18 @@ function browserStorage(): Storage | null {
 const isServerData = (value: unknown): value is ServerData =>
   typeof value === 'object' && value !== null && 'partners' in value && 'guesses' in value;
 
-/** Everything runs on the phone, starting on 23 December 2026, until there is a server to talk to. */
+/** Shared data on a server, and the real date. */
+export function createLiveServices(url: string, key: string): Services {
+  const device = createDevice(browserStorage(), newId);
+  return {
+    device,
+    clock: createClock(),
+    newId,
+    port: createSupabaseAdapter({ url, key, deviceId: device.id }),
+  };
+}
+
+/** Made-up data that never leaves the phone, starting on 23 December 2026. */
 export function createDemoServices(): Services {
   const device = createDevice(browserStorage(), newId);
   const clock = createClock(DEMO_START);
