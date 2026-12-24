@@ -1,0 +1,2 @@
+# Supabase's local public key, the same on every computer. It opens nothing online.
+6574fcbfd2e51bf205c312b75e09887d8b3e3d73:.env.local-database:generic-api-key:4
