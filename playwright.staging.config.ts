@@ -5,7 +5,7 @@ const url = `http://localhost:4175${basePath(process.env.GITHUB_REPOSITORY, proc
 
 /**
  * Tests the app on the staging project, with its real clock and network. Put that project's address
- * and publishable key in .env.staging.local first. Each run leaves two made-up partners behind.
+ * and publishable key in .env.staging.local first. Each run leaves three made-up partners behind.
  */
 export default defineConfig({
   testDir: 'e2e-staging',

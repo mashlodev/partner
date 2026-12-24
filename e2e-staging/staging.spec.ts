@@ -108,3 +108,77 @@ test('quick answers, wrong codes, the ten-minute wait and closed tables', async 
       expect(answer.status, `${profile}.${table}`).toBeGreaterThanOrEqual(400);
     }
 });
+
+test('a lost key, deleted details and reminders', async () => {
+  const ok = async <T extends object>(result: Promise<T>) => {
+    const answer = await result;
+    if ('error' in answer) throw new Error(JSON.stringify(answer.error));
+    return answer as Exclude<T, PortFailure>;
+  };
+  const code = async (result: Promise<object>) =>
+    ((await result) as Partial<PortFailure>).error?.code;
+  const first = phone();
+  const made = await ok(
+    first.createPartner(randomUUID(), OFFICE_TERMS, { name: 'Test Banker', halves: 2 }),
+  );
+  const { partnerCode } = made;
+  const add = async (memberId: string) => {
+    const sent = await ok(
+      first.send(made, randomUUID(), {
+        type: 'add-member',
+        memberId,
+        name: `Test ${memberId}`,
+        phone: '876 555 0100',
+        halves: 2,
+        hasApp: true,
+      }),
+    );
+    const port = phone();
+    const who = { partnerCode, memberCode: sent.memberCode ?? '' };
+    await ok(port.getBoard(who));
+    return { port, who };
+  };
+  const one = await add('one');
+  const two = await add('two');
+
+  // The spare key replaces the key, once.
+  const { spareKey } = await ok(first.makeSpareKey(made, randomUUID()));
+  const second = phone();
+  const swapped = await ok(second.useSpareKey(randomUUID(), partnerCode, spareKey));
+  expect(await code(first.getBoard(made))).toBe('CODE_RESET');
+  expect(await code(phone().useSpareKey(randomUUID(), partnerCode, spareKey))).toBeDefined();
+
+  // Then the members replace that one.
+  const third = phone();
+  const asking = randomUUID();
+  const { number, needed } = await ok(third.askForKey(asking, partnerCode));
+  expect(needed).toBe(2);
+  await ok(one.port.answerKeyRequest(one.who, number));
+  expect(await ok(third.collectKey(asking, partnerCode))).toMatchObject({ approvals: 1 });
+  await ok(two.port.answerKeyRequest(two.who, number));
+  const given = await ok(third.collectKey(asking, partnerCode));
+  if (!('bankerKey' in given)) throw new Error('No key');
+  expect(await code(second.getBoard({ partnerCode, ...swapped }))).toBe('CODE_RESET');
+  await ok(third.getBoard({ partnerCode, bankerKey: given.bankerKey }));
+
+  const { board } = await ok(
+    one.port.send(one.who, randomUUID(), { type: 'delete-phone', memberId: 'one' }),
+  );
+  expect(board.partner.members.find((m) => m.id === 'one')?.phone).toBeUndefined();
+
+  // A made-up address, turned off again at once. Nothing is sent to it.
+  const address = {
+    endpoint: `https://fcm.googleapis.com/fcm/send/${randomUUID()}`,
+    keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) },
+  };
+  expect(await ok(one.port.setPush(one.who, address))).toEqual({ on: true });
+  expect(await ok(one.port.setPush(one.who, null))).toEqual({ on: false });
+  for (const name of ['take_notices', 'drop_push']) {
+    const answer = await fetch(`${url}/rest/v1/rpc/${name}`, {
+      method: 'POST',
+      headers: { apikey: key, 'content-type': 'application/json' },
+      body: name === 'drop_push' ? '{"p_endpoints":[]}' : '{}',
+    });
+    expect(answer.status, name).toBeGreaterThanOrEqual(400);
+  }
+});
