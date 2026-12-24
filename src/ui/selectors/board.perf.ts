@@ -15,6 +15,8 @@ it('works out a board of 100 hands, a year in, in under 15 ms', () => {
       viewer: { role: 'banker' },
       partner: { ...partner },
       codes: [],
+      keyRequests: [],
+      hasSpareKey: false,
     };
     const before = performance.now();
     boardRows(board, 12, today);

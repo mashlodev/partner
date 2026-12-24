@@ -1,12 +1,13 @@
 .steps {
   display: flex;
-  gap: 0.1875rem;
+  /* Up to 100 steps have to fit a 320px phone, so the gap and the steps shrink together. */
+  gap: min(0.1875rem, calc(50% / var(--steps)));
   width: 100%;
 }
 
 .step {
   flex: 1 1 0;
-  min-width: 1px;
+  min-width: 0;
   height: 0.25rem;
   border-radius: var(--radius-full);
   background: var(--line-default);

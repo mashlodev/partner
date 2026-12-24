@@ -332,5 +332,151 @@ export function dataPortContract(name: string, start: () => Harness): void {
       expect(await seenBy(banker)).toBe('LYNK-88213');
       expect(await seenBy({ partnerCode, memberCode: kemarCode })).toBeUndefined();
     });
+
+    describe('a lost banker key', () => {
+      const lost = () => server.phone('new-phone');
+      /** Adds a member and opens the partner on their phone, so they count. */
+      async function member(memberId: string) {
+        const code = (await add(memberId, memberId)).memberCode ?? '';
+        const port = server.phone(`${memberId}-phone`);
+        const who: Credential = { partnerCode, memberCode: code };
+        await ok(port.getBoard(who));
+        return { approve: (number: string) => port.answerKeyRequest(who, number), port, who };
+      }
+      const keyOf = (value: object) => ('bankerKey' in value ? String(value.bankerKey) : null);
+
+      it('can be replaced once with a spare key, which signs the old phone out', async () => {
+        const making = id();
+        const { spareKey, board } = await ok(marcia.makeSpareKey(banker, making));
+        expect(spareKey).toMatch(/^[A-Z2-9]{12}$/);
+        expect(board.hasSpareKey).toBe(true);
+        expect((await ok(marcia.makeSpareKey(banker, making))).spareKey).toBe(spareKey);
+        // It opens nothing by itself, and isn't a wrong guess.
+        for (let i = 0; i < 4; i++)
+          expect((await refused(lost().getBoard({ partnerCode, bankerKey: spareKey }))).code).toBe(
+            'SPARE_KEY',
+          );
+
+        const using = id();
+        const { bankerKey } = await ok(lost().useSpareKey(using, partnerCode, spareKey));
+        expect(await ok(lost().useSpareKey(using, partnerCode, spareKey))).toEqual({ bankerKey });
+        const opened = await ok(lost().getBoard({ partnerCode, bankerKey }));
+        expect(opened.viewer).toEqual({ role: 'banker' });
+        expect(opened.hasSpareKey).toBe(false);
+        expect(opened.partner.log.at(-1)?.type).toBe('new-banker-key');
+        for (let i = 0; i < 4; i++)
+          expect((await refused(marcia.getBoard(banker))).code).toBe('CODE_RESET');
+        expect((await refused(lost().useSpareKey(id(), partnerCode, spareKey))).code).toBe(
+          'CODE_RESET',
+        );
+      });
+
+      it('replaces an earlier spare, and only the banker can make one', async () => {
+        const first = await ok(marcia.makeSpareKey(banker, id()));
+        const second = await ok(marcia.makeSpareKey(banker, id()));
+        expect((await refused(lost().useSpareKey(id(), partnerCode, first.spareKey))).code).toBe(
+          'CODE_RESET',
+        );
+        await ok(lost().useSpareKey(id(), partnerCode, second.spareKey));
+        expect((await refused(devon.makeSpareKey(asDevon(), id()))).code).toBe('NOT_ALLOWED');
+      });
+
+      it('limits guesses at a spare key like any other', async () => {
+        const guess = () => refused(lost().useSpareKey(id(), partnerCode, 'AAAAAAAAAAAA'));
+        expect((await guess()).triesLeft).toBe(2);
+        await guess();
+        expect((await guess()).code).toBe('TOO_MANY_TRIES');
+      });
+
+      it('can be replaced when half of the members on the app agree', async () => {
+        await ok(devon.getBoard(asDevon()));
+        const kemar = await member('kemar');
+        const asking = id();
+        const asked = await ok(lost().askForKey(asking, partnerCode));
+        expect(asked).toEqual({ number: asked.number, approvals: 0, needed: 2 });
+        expect(asked.number).toMatch(/^\d{4}$/);
+        expect(await ok(lost().askForKey(asking, partnerCode))).toEqual(asked);
+
+        const { board } = await ok(kemar.approve(asked.number));
+        expect(board.keyRequests).toMatchObject([
+          { number: asked.number, approvedBy: ['kemar'], needed: 2 },
+        ]);
+        // Approving twice still counts once.
+        await ok(kemar.approve(asked.number));
+        expect(await ok(lost().collectKey(asking, partnerCode))).toEqual({
+          ...asked,
+          approvals: 1,
+        });
+        await ok(devon.answerKeyRequest(asDevon(), asked.number));
+
+        // Everyone can see the request, but only the phone that asked gets the key.
+        expect((await refused(devon.collectKey(asking, partnerCode))).code).toBe(
+          'KEY_REQUEST_NOT_FOUND',
+        );
+        const bankerKey = keyOf(await ok(lost().collectKey(asking, partnerCode))) ?? '';
+        expect(keyOf(await ok(lost().collectKey(asking, partnerCode)))).toBe(bankerKey);
+        const opened = await ok(lost().getBoard({ partnerCode, bankerKey }));
+        expect(opened.keyRequests).toEqual([]);
+        expect(opened.partner.log.slice(-3).map((e) => e.type)).toEqual([
+          'approve-banker-key',
+          'approve-banker-key',
+          'new-banker-key',
+        ]);
+        expect((await refused(marcia.getBoard(banker))).code).toBe('CODE_RESET');
+        expect(JSON.stringify(await ok(devon.getBoard(asDevon())))).not.toContain(bankerKey);
+      });
+
+      it('never lets one person decide alone', async () => {
+        await ok(devon.getBoard(asDevon()));
+        expect((await refused(lost().askForKey(id(), partnerCode))).code).toBe('TOO_FEW_MEMBERS');
+      });
+
+      it('doesn’t count members who have left or lost their code', async () => {
+        await ok(devon.getBoard(asDevon()));
+        const kemar = await member('kemar');
+        const asking = id();
+        const { number } = await ok(lost().askForKey(asking, partnerCode));
+        await ok(kemar.approve(number));
+        await ok(devon.answerKeyRequest(asDevon(), number));
+        await ok(marcia.resetMemberCode(banker, id(), 'kemar'));
+        expect(await ok(lost().collectKey(asking, partnerCode))).toMatchObject({ approvals: 1 });
+      });
+
+      it('can be stopped by a banker who still has the key', async () => {
+        await ok(devon.getBoard(asDevon()));
+        const kemar = await member('kemar');
+        const asking = id();
+        const { number } = await ok(lost().askForKey(asking, partnerCode));
+        const { board } = await ok(marcia.answerKeyRequest(banker, number));
+        expect(board.keyRequests).toEqual([]);
+        expect((await refused(kemar.approve(number))).code).toBe('KEY_REQUEST_NOT_FOUND');
+        expect((await refused(lost().collectKey(asking, partnerCode))).code).toBe(
+          'KEY_REQUEST_NOT_FOUND',
+        );
+      });
+
+      it('allows three requests at a time, and each ends after three days', async () => {
+        await ok(devon.getBoard(asDevon()));
+        await member('kemar');
+        for (let i = 0; i < 3; i++) await ok(lost().askForKey(id(), partnerCode));
+        expect((await refused(lost().askForKey(id(), partnerCode))).code).toBe(
+          'TOO_MANY_KEY_REQUESTS',
+        );
+        server.wait(3 * 24 * 60);
+        await ok(lost().askForKey(id(), partnerCode));
+      });
+    });
+
+    it('turns reminders on and off for someone who can open the partner', async () => {
+      const address = {
+        endpoint: 'https://fcm.googleapis.com/fcm/send/abc',
+        keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) },
+      };
+      expect(await ok(devon.setPush(asDevon(), address))).toEqual({ on: true });
+      expect(await ok(devon.setPush(asDevon(), address))).toEqual({ on: true });
+      expect(await ok(devon.setPush(asDevon(), null))).toEqual({ on: false });
+      const guess = devon.setPush({ partnerCode, memberCode: wrong() }, address);
+      expect((await refused(guess)).code).toBe('CODE_NOT_RECOGNISED');
+    });
   });
 }

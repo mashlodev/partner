@@ -1,4 +1,5 @@
 import { weekday } from '../core/dates';
+import { isFormerName } from '../core/detailEvents';
 import type { Instant, PlainDate } from '../core/types';
 
 /** "J$10,000", or "J$10,000.50" when there are cents to show. */
@@ -102,4 +103,6 @@ export function parseMoney(text: string): number | null {
   return match ? Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0')) : null;
 }
 
-export const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? '';
+/** "Devon" for Devon Edwards. "Former member 5" stays whole, because its first word names nobody. */
+export const firstName = (name: string): string =>
+  isFormerName(name) ? name : (name.trim().split(/\s+/)[0] ?? '');

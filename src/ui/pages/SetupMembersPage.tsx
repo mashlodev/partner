@@ -163,6 +163,9 @@ function AddSheet({
         {error && !isNameError && !isSlotError && (
           <Notice title="They weren’t added">{errorText(error)}</Notice>
         )}
+        <Hint>
+          Ask them first. Their name is seen by the other members and stored in the United States.
+        </Hint>
         <Button type="submit" busy={busy}>
           {slot === undefined ? 'Add member' : `Add to slot ${String(slot)}`}
         </Button>

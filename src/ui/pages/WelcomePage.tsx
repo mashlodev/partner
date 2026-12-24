@@ -13,7 +13,13 @@ export function WelcomePage() {
     <Screen
       title="Welcome"
       footer={
-        <Hint icon="smartphone">No account needed. Your partners are saved on this phone.</Hint>
+        <>
+          <Hint icon="smartphone">No account needed. Your partners are saved on this phone.</Hint>
+          <Hint>
+            This app keeps the record. It isn’t a bank and never holds your money.{' '}
+            <a href={links.privacy}>Privacy and terms</a>
+          </Hint>
+        </>
       }
     >
       <Hero align="start">

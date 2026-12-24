@@ -1,66 +1,21 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { formatBankerKey, formatPartnerCode } from '../../core/codes';
+import { formatPartnerCode } from '../../core/codes';
 import { links } from '../../shell/links';
 import { useSavedPartners } from '../../shell/services';
-import { useCopy } from '../../shell/share';
 import { Button, ButtonLink, Card, Icon, Tag } from '../atoms';
 import { classes } from '../classes';
 import { errorText } from '../copy/errors';
 import { Amount, Hint, KVRow, Notice } from '../molecules';
-import { Hero, HeroText, Sheet } from '../organisms';
+import { Hero, HeroText } from '../organisms';
 import { scheduleItems, termsRows } from '../selectors/partner';
 import { reviewOf } from '../selectors/setup';
 import { type PartnerContext, MessageScreen, PartnerScreen } from '../templates/PartnerScreen';
 import { Screen } from '../templates/Screen';
 import { Section, TopBar } from '../templates/TopBar';
+import { KeySheet } from './KeySheet';
 import { Schedule } from './Schedule';
 import styles from './ReviewPage.module.css';
-
-/** Shown once, right after the start. Without this key, losing the phone means losing the partner. */
-function KeySheet({ board, code, onClose }: PartnerContext & { readonly onClose: () => void }) {
-  const key = useSavedPartners().find((p) => p.partnerCode === code)?.bankerKey ?? '';
-  const { said, copyText } = useCopy();
-  return (
-    <Sheet
-      title="Save your banker key"
-      description={`${board.partner.terms.name} has started. This key opens the banker view on a new phone. Keep it private, like a bank PIN.`}
-      onClose={onClose}
-    >
-      <div data-print className={styles.key}>
-        <p className={styles.keyLabel}>
-          {board.partner.terms.name} · {formatPartnerCode(code)}
-        </p>
-        <p className={styles.keyValue}>{formatBankerKey(key)}</p>
-      </div>
-      <div className="side-by-side">
-        <Button
-          variant="secondary"
-          size="medium"
-          icon="copy"
-          onClick={() => void copyText(formatBankerKey(key), 'Banker key')}
-        >
-          Copy
-        </Button>
-        <Button
-          variant="secondary"
-          size="medium"
-          icon="printer"
-          onClick={() => {
-            window.print();
-          }}
-        >
-          Print
-        </Button>
-      </div>
-      <p role="status" className={styles.said}>
-        {said}
-      </p>
-      <Button onClick={onClose}>I’ve saved it. Go to the board</Button>
-      <Hint icon="smartphone">This phone remembers it too, under Codes &amp; access.</Hint>
-    </Sheet>
-  );
-}
 
 function Review(context: PartnerContext) {
   const { board, code, today, sender } = context;
@@ -68,6 +23,7 @@ function Review(context: PartnerContext) {
   const [hasStarted, setHasStarted] = useState(false);
   const { partner } = board;
   const { send, busy, error } = sender;
+  const key = useSavedPartners().find((p) => p.partnerCode === code)?.bankerKey ?? '';
   const review = reviewOf(board);
   const isReady = review.problems.length === 0;
   const toBoard = () => void navigate(`/p/${code}/board`);
@@ -162,7 +118,19 @@ function Review(context: PartnerContext) {
       <Section title="Who draws when">
         <Schedule items={scheduleItems(board, today)} />
       </Section>
-      {hasStarted && <KeySheet {...context} onClose={toBoard} />}
+      {hasStarted && (
+        <KeySheet
+          title="Save your banker key"
+          description={`${partner.terms.name} has started. This key opens the banker view on a new phone. Keep it private, like a bank PIN.`}
+          label={`${partner.terms.name} · ${formatPartnerCode(code)}`}
+          bankerKey={key}
+          done="I’ve saved it. Go to the board"
+          onClose={toBoard}
+        >
+          This phone remembers it too, under Codes &amp; access. You can also make a spare key there
+          to leave with someone you trust.
+        </KeySheet>
+      )}
     </Screen>
   );
 }

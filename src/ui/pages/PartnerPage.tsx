@@ -23,7 +23,9 @@ import { mustAcceptTerms, openSwaps } from '../selectors/setup';
 import { type PartnerContext, PartnerScreen } from '../templates/PartnerScreen';
 import { Screen } from '../templates/Screen';
 import { Section, TopBar } from '../templates/TopBar';
+import { WaitingThrows } from './WaitingThrows';
 import styles from './PartnerPage.module.css';
+import { KeyRequests } from './KeyRequests';
 import { Schedule } from './Schedule';
 
 const Terms = ({ board }: Pick<PartnerContext, 'board'>) => (
@@ -194,6 +196,8 @@ function Detail(context: PartnerContext) {
           </div>
         </Card>
       )}
+      <WaitingThrows board={board} />
+      <KeyRequests board={board} sender={sender} />
       {me &&
         swaps.map((swap) => (
           <SwapCard key={swap.id} swap={swap} sender={sender} memberId={me.id} />

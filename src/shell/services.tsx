@@ -9,17 +9,25 @@ import {
   type ReactNode,
   createContext,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
-import type { EventBody } from '../core/types';
+import type { EventBody, Instant } from '../core/types';
 import { type Clock, createClock } from './clock';
 import type { Board, Credential, DataPort, PortError, PortFailure, Result, Sent } from './dataPort';
 import { DEMO_BANKER, DEMO_MEMBER, DEMO_START, demoServer } from './demo';
-import { type Device, type SavedPartner, createDevice, credentialOf } from './device';
+import {
+  type Device,
+  type SavedPartner,
+  type WaitingThrow,
+  createDevice,
+  credentialOf,
+} from './device';
 import { type ServerData, createMemoryAdapter } from './memoryAdapter';
+import { type Push, createPush } from './push';
 import { createSupabaseAdapter } from './supabaseAdapter';
 
 export interface Demo {
@@ -33,6 +41,8 @@ export interface Services {
   readonly device: Device;
   readonly clock: Clock;
   readonly newId: () => string;
+  /** Set when this copy of the app can send reminders. */
+  readonly push?: Push;
   /** Set only while the app runs on sample data. */
   readonly demo?: Demo;
 }
@@ -52,13 +62,14 @@ const isServerData = (value: unknown): value is ServerData =>
   typeof value === 'object' && value !== null && 'partners' in value && 'guesses' in value;
 
 /** Shared data on a server, and the real date. */
-export function createLiveServices(url: string, key: string): Services {
+export function createLiveServices(url: string, key: string, pushKey?: string): Services {
   const device = createDevice(browserStorage(), newId);
   return {
     device,
     clock: createClock(),
     newId,
     port: createSupabaseAdapter({ url, key, deviceId: device.id }),
+    ...(pushKey && { push: createPush(pushKey) }),
   };
 }
 
@@ -108,7 +119,10 @@ export function ServicesProvider({
   readonly services: Services;
   readonly children: ReactNode;
 }) {
-  const [client] = useState(() => new QueryClient());
+  // "always": otherwise a request made with no connection waits silently instead of failing.
+  const [client] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { networkMode: 'always' } } }),
+  );
   return (
     <ServicesContext.Provider value={services}>
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -127,18 +141,31 @@ export function useSavedPartners(): readonly SavedPartner[] {
   return useSyncExternalStore(device.subscribe, device.saved);
 }
 
-const boardKey = ({ partnerCode, role }: SavedPartner) => ['board', partnerCode, role] as const;
+/** With the code or key in it, a board fetched with an old one is never shown for a new one. */
+const boardKey = (saved: SavedPartner) => ['board', credentialOf(saved)] as const;
+
+const STALE_MS = 5_000;
 
 export type BoardState =
   | { readonly state: 'loading' }
   | { readonly state: 'refused'; readonly error: PortError; readonly retry: () => void }
-  | { readonly state: 'ready'; readonly board: Board };
+  | {
+      readonly state: 'ready';
+      readonly board: Board;
+      /** Set while there is no connection: when this board was last up to date. */
+      readonly since?: Instant;
+    };
 
-function toState({ data, error, refetch }: UseQueryResult<Board>): BoardState {
+function toState({ data, error, refetch, dataUpdatedAt }: UseQueryResult<Board>): BoardState {
   // Keep showing the last board through a lost connection, but not after the code stops working.
   if (error instanceof Refusal && error.reason.code !== 'OFFLINE')
     return { state: 'refused', error: error.reason, retry: () => void refetch() };
-  if (data) return { state: 'ready', board: data };
+  if (data)
+    return {
+      state: 'ready',
+      board: data,
+      ...(error && { since: new Date(dataUpdatedAt).toISOString() }),
+    };
   if (error)
     return {
       state: 'refused',
@@ -150,15 +177,26 @@ function toState({ data, error, refetch }: UseQueryResult<Board>): BoardState {
 
 /** The latest board for each saved partner, checked again every 30 seconds and on return. */
 export function useBoards(partners: readonly SavedPartner[]): readonly BoardState[] {
-  const { port } = useServices();
+  const { port, device } = useServices();
   const results = useQueries({
     queries: partners.map((saved) => ({
       queryKey: boardKey(saved),
+      // The last board shows at once, and stays if there is no connection (NFR-51).
+      initialData: () => device.keptBoard(saved)?.board,
+      // Already stale, so the server is asked for news at once.
+      initialDataUpdatedAt: () => {
+        const kept = device.keptBoard(saved);
+        return kept ? Math.min(kept.at, Date.now() - STALE_MS) : undefined;
+      },
       queryFn: async () => {
         const credential = credentialOf(saved);
         if (!credential) throw new Refusal({ code: 'CODE_NOT_RECOGNISED', field: 'memberCode' });
         const board = await port.getBoard(credential);
-        if ('error' in board) throw new Refusal(board.error);
+        if ('error' in board) {
+          if (board.error.code !== 'TOO_MANY_TRIES') device.keepBoard(saved, null, 0);
+          throw new Refusal(board.error);
+        }
+        device.keepBoard(saved, board, Date.now());
         return board;
       },
       // A refused code stays refused. Asking again would only use up tries.
@@ -168,7 +206,7 @@ export function useBoards(partners: readonly SavedPartner[]): readonly BoardStat
         query.state.error instanceof Refusal ? (false as const) : 30_000,
       refetchOnWindowFocus: (query: { state: { error: unknown } }) =>
         !(query.state.error instanceof Refusal),
-      staleTime: 5_000,
+      staleTime: STALE_MS,
     })),
   });
   return results.map(toState);
@@ -205,9 +243,70 @@ export function useRequest() {
   }, [busy, error]);
 }
 
+/** Throws recorded with no connection, for one partner. */
+export function useWaitingThrows(partnerCode: string): readonly WaitingThrow[] {
+  const { device } = useServices();
+  const all = useSyncExternalStore(device.subscribe, device.waiting);
+  return useMemo(() => all.filter((t) => t.partnerCode === partnerCode), [all, partnerCode]);
+}
+
+/** Sends waiting throws when the connection returns. One that is refused stays, with the reason. */
+export function useSendWaiting(): void {
+  const { port, device } = useServices();
+  const client = useQueryClient();
+  const all = useSyncExternalStore(device.subscribe, device.waiting);
+  const isEmpty = !all.some((t) => !t.error);
+
+  useEffect(() => {
+    if (isEmpty) return;
+    let isSending = false;
+    async function sendAll() {
+      if (isSending) return;
+      isSending = true;
+      try {
+        for (const item of device.waiting().filter((t) => !t.error)) {
+          const { id, partnerCode, role, event } = item;
+          const partner = device.saved().find((p) => p.partnerCode === partnerCode);
+          const saved = partner && { ...partner, role };
+          const credential = saved && credentialOf(saved);
+          if (!saved || !credential) continue;
+          const sent = await port.send(credential, id, event);
+          const isRefused = 'error' in sent;
+          // Waiting for the pause to end is better than giving up on it.
+          if (isRefused && sent.error.code === 'TOO_MANY_TRIES') return;
+          device.setWaiting(
+            device
+              .waiting()
+              .flatMap((t) => (t.id !== id ? [t] : isRefused ? [{ ...t, error: sent.error }] : [])),
+          );
+          if (!isRefused) client.setQueryData(boardKey(saved), sent.board);
+        }
+      } catch {
+        // Still no connection. They stay on the phone.
+      } finally {
+        isSending = false;
+      }
+    }
+    void sendAll();
+    const timer = setInterval(() => void sendAll(), 30_000);
+    const now = () => void sendAll();
+    window.addEventListener('online', now);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('online', now);
+    };
+  }, [client, device, isEmpty, port]);
+}
+
 export interface Sender {
+  /** Records a throw, or keeps it on this phone to send later if there is no connection. */
+  readonly recordThrow: (
+    event: WaitingThrow['event'],
+  ) => Promise<Sent | { readonly kept: true } | null>;
   readonly send: (event: EventBody) => Promise<Sent | null>;
   readonly resetCode: (memberId: string) => Promise<Required<Sent> | null>;
+  readonly makeSpareKey: () => Promise<{ readonly spareKey: string } | null>;
+  readonly answerKeyRequest: (number: string) => Promise<Sent | null>;
   readonly busy: boolean;
   readonly error: PortError | null;
   readonly clearError: () => void;
@@ -215,7 +314,7 @@ export interface Sender {
 
 /** Sends events for one partner and puts the answer straight on screen. */
 export function useSender(partnerCode: string): Sender {
-  const { port, newId: makeId } = useServices();
+  const { port, device, newId: makeId } = useServices();
   const saved = useSavedPartners().find((p) => p.partnerCode === partnerCode);
   const client = useQueryClient();
   const { run, busy, error, setError } = useRequest();
@@ -234,6 +333,27 @@ export function useSender(partnerCode: string): Sender {
     if (sent) {
       attempt.current = null;
       client.setQueryData(boardKey(saved), sent.board);
+      device.keepBoard(saved, sent.board, Date.now());
+    }
+    return sent;
+  }
+
+  async function recordThrow(event: WaitingThrow['event']) {
+    const credential = saved && credentialOf(saved);
+    if (!saved || !credential) return null;
+    const id = makeId();
+    const sent = await run<Sent | { readonly kept: true }>(async () => {
+      try {
+        return await port.send(credential, id, event);
+      } catch {
+        const { role } = saved;
+        device.setWaiting([...device.waiting(), { id, partnerCode, role, event }]);
+        return { kept: true };
+      }
+    });
+    if (sent && 'board' in sent) {
+      client.setQueryData(boardKey(saved), sent.board);
+      device.keepBoard(saved, sent.board, Date.now());
     }
     return sent;
   }
@@ -241,6 +361,7 @@ export function useSender(partnerCode: string): Sender {
   return {
     busy,
     error,
+    recordThrow,
     clearError: () => {
       setError(null);
     },
@@ -250,5 +371,8 @@ export function useSender(partnerCode: string): Sender {
       deliver(`reset ${memberId}`, (credential, id) =>
         port.resetMemberCode(credential, id, memberId),
       ),
+    makeSpareKey: () => deliver('spare key', (credential, id) => port.makeSpareKey(credential, id)),
+    answerKeyRequest: (number) =>
+      deliver(`key request ${number}`, (credential) => port.answerKeyRequest(credential, number)),
   };
 }

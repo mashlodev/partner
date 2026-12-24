@@ -35,6 +35,7 @@ export function setup(
         type: 'add-member',
         memberId,
         name: memberId,
+        ...(n % 2 === 1 && { phone: `876-555-010${String(n)}` }),
         halves,
         hasApp: n % 3 !== 0,
         ...(slot !== undefined && { slot }),
@@ -134,6 +135,8 @@ export function toBody(
     },
     { type: c % 2 === 0 ? 'pause' : 'resume', reason },
     { type: 'resume' },
+    { type: 'delete-phone', memberId: member.id },
+    { type: 'delete-name', memberId: member.id },
   ];
   return pick(all, kind)!;
 }

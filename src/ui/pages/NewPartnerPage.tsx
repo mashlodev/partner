@@ -386,9 +386,15 @@ function TermsForm({ terms, onChange, onSubmit, busy, error }: TermsFormProps) {
         <Screen
           title="Set the terms"
           footer={
-            <Button type="submit" busy={busy}>
-              Continue to members
-            </Button>
+            <>
+              <Button type="submit" busy={busy}>
+                Continue to members
+              </Button>
+              <Hint>
+                The app keeps the record in the United States and never holds money.{' '}
+                <a href={links.privacy}>Privacy and terms</a>
+              </Hint>
+            </>
           }
         >
           <SetupBar step={2} backHref={links.newPartner} />

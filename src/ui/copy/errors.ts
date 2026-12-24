@@ -29,12 +29,21 @@ const SENTENCES: Readonly<Record<PortErrorCode, Sentence>> = {
       ? what
       : `${what} ${plural(triesLeft, 'try', 'tries')} left, then a 10-minute pause.`;
   },
-  CODE_RESET: (_, { banker = 'Your banker' }) =>
-    `${banker} changed this code. Ask for the new one, then enter it here.`,
+  CODE_RESET: ({ field }, { banker = 'Your banker' }) =>
+    field === 'bankerKey'
+      ? 'This banker key has been replaced, so this phone is signed out. If that wasn’t you, call your members now.'
+      : `${banker} changed this code. Ask for the new one, then enter it here.`,
+  SPARE_KEY: 'That’s your spare key. Use it on “Open as the banker” to get a new banker key.',
+  TOO_FEW_MEMBERS:
+    'At least two members need to have opened this partner on their phones before they can give you a new key.',
+  KEY_REQUEST_NOT_FOUND:
+    'That request has ended or was stopped. Ask again if you still need a key.',
   TOO_MANY_TRIES: ({ retryAt }) =>
     retryAt === undefined
       ? 'Too many wrong tries. Wait 10 minutes, then try again.'
       : `Too many wrong tries. You can try again at ${formatTime(retryAt)}.`,
+  TOO_MANY_KEY_REQUESTS:
+    'Three people have already asked for a new key. Ask your members to check with you, or try again in a few days.',
   OFFLINE: 'We couldn’t connect. Check your internet, then try again. Nothing was recorded twice.',
 
   // Setting up
@@ -66,6 +75,7 @@ const SENTENCES: Readonly<Record<PortErrorCode, Sentence>> = {
   AMOUNT_INVALID: 'Enter the amount you threw, such as 10,000.',
   AMOUNT_TOO_HIGH: 'That is more than what’s left to throw this month.',
   ALREADY_THROWN: 'This month’s throw is already recorded.',
+  NOTHING_TO_DELETE: 'Those details have already been deleted.',
   NOTHING_OWED: 'There is nothing left to throw here.',
   PERIOD_NOT_OPEN: 'That month hasn’t started yet.',
   DATE_IN_FUTURE: 'Choose today or an earlier date.',

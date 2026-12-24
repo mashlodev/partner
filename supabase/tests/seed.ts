@@ -7,14 +7,25 @@ import { pool, value } from './database';
 export async function seedDemo(demo = demoServer()): Promise<ReadonlyMap<string, string>> {
   const newCodes = new Map<string, string>();
   for (const [demoCode, record] of Object.entries(demo.partners)) {
-    const letters = [...randomBytes(4)].map((b) => CODE_ALPHABET.charAt(b % 31)).join('');
-    const code = demoCode.slice(0, 3) + letters;
-    await pool.query('select app_test.seed($1, $2, $3, $4)', [
-      code,
-      record.bankerKey,
-      record.partner,
-      JSON.stringify(record.codes),
-    ]);
+    const seed = async (): Promise<string> => {
+      const letters = [...randomBytes(4)].map((b) => CODE_ALPHABET.charAt(b % 31)).join('');
+      const code = demoCode.slice(0, 3) + letters;
+      try {
+        await pool.query('select app_test.seed($1, $2, $3, $4)', [
+          code,
+          record.bankerKey,
+          record.partner,
+          JSON.stringify(record.codes),
+        ]);
+      } catch (error) {
+        // Another test already has this code. It is rare, but it happens over many runs.
+        if ((error as { constraint?: string }).constraint !== 'partners_partner_code_key')
+          throw error;
+        return seed();
+      }
+      return code;
+    };
+    const code = await seed();
     newCodes.set(demoCode, code);
   }
   return newCodes;

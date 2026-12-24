@@ -16,7 +16,13 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   // A stuck click fails in seconds instead of using up the whole test's time.
-  use: { baseURL: url, trace: 'on-first-retry', actionTimeout: 5_000 },
+  // The service worker is only on in offline.spec.ts, so every other test loads the build itself.
+  use: {
+    baseURL: url,
+    trace: 'on-first-retry',
+    actionTimeout: 5_000,
+    serviceWorkers: 'block',
+  },
   projects: [
     { name: 'desktop', use: chrome },
     { name: 'narrow-320', use: { ...chrome, viewport: { width: 320, height: 640 } } },

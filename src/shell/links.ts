@@ -6,6 +6,7 @@ export const links = {
   open: '#/open',
   openMember: (partnerCode: string) => `#/open/${partnerCode}`,
   openBanker: (partnerCode?: string) => `#/open-banker${partnerCode ? `/${partnerCode}` : ''}`,
+  lostKey: (partnerCode?: string) => `#/lost-key${partnerCode ? `/${partnerCode}` : ''}`,
   partners: '#/partners',
   profile: '#/profile',
   personal: (partnerCode: string, memberCode: string) =>
@@ -21,6 +22,8 @@ export const links = {
   pay: (partnerCode: string) => `#/p/${partnerCode}/pay`,
   drawReceipt: (partnerCode: string, drawId: string) => `#/p/${partnerCode}/draw/${drawId}`,
   member: (partnerCode: string, memberId: string) => `#/p/${partnerCode}/member/${memberId}`,
+  details: (partnerCode: string, memberId: string) => `#/p/${partnerCode}/details/${memberId}`,
+  privacy: '#/privacy',
   codes: (partnerCode: string) => `#/p/${partnerCode}/codes`,
   newPartner: '#/new/1',
   setup: (step: 1 | 2 | 3 | 4, partnerCode?: string) =>

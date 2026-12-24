@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
   formatPartnerCode,
@@ -256,11 +256,12 @@ export function OpenMemberPage() {
 /** For a banker on a new phone. */
 export function OpenBankerPage() {
   const { pcode = '' } = useParams();
-  const { port, device } = useServices();
+  const { port, device, newId } = useServices();
   const navigate = useNavigate();
   const { run, busy, error, setError } = useRequest();
   const [code, setCode] = useState(pcode);
   const [key, setKey] = useState('');
+  const swapId = useRef(newId());
   const [isShort, setIsShort] = useState(false);
 
   async function submit(event: FormEvent) {
@@ -271,9 +272,16 @@ export function OpenBankerPage() {
       setIsShort(true);
       return;
     }
-    const board = await run(() => port.getBoard({ partnerCode, bankerKey }));
-    if (!board) return;
-    device.savePartner({ partnerCode, bankerKey, role: 'banker' });
+    const opened = await run(async () => {
+      const board = await port.getBoard({ partnerCode, bankerKey });
+      if (!('error' in board)) return { bankerKey };
+      // A spare key opens nothing itself. It is swapped for a new banker key.
+      return board.error.code === 'SPARE_KEY'
+        ? port.useSpareKey(swapId.current, partnerCode, bankerKey)
+        : board;
+    });
+    if (!opened) return;
+    device.savePartner({ partnerCode, bankerKey: opened.bankerKey, role: 'banker' });
     void navigate(`/p/${partnerCode}/codes`);
   }
   const clear = () => {
@@ -331,7 +339,13 @@ export function OpenBankerPage() {
             clear();
           }}
         />
-        <Hint icon="lock">Keep the banker key private, like a bank PIN.</Hint>
+        <Hint icon="lock">
+          A spare key works here too, once. You’ll get a new banker key, and the old one stops
+          working.
+        </Hint>
+        <ButtonLink variant="secondary" href={links.lostKey(parsePartnerCode(code) ?? undefined)}>
+          I’ve lost my banker key
+        </ButtonLink>
       </Screen>
     </form>
   );

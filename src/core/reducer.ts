@@ -1,5 +1,6 @@
 import type { EventOf, EventType, Handler } from './events';
 import { findMember, hasDrawn } from './ledger';
+import { detailHandlers } from './detailEvents';
 import { runHandlers } from './runEvents';
 import { isBlank, tooLong } from './setup';
 import { setupHandlers } from './setupEvents';
@@ -19,6 +20,7 @@ const DRAFT = ['draft'] as const;
 const ACTIVE = ['active'] as const;
 /** Late throws and top-ups can still come in after the last draw. */
 const RUNNING = ['active', 'completed'] as const;
+const ANY = ['draft', 'active', 'paused', 'completed', 'cancelled'] as const;
 
 const RULES: Readonly<Record<EventType, readonly [Who, readonly Partner['status'][]]>> = {
   'update-terms': ['banker', DRAFT],
@@ -51,6 +53,9 @@ const RULES: Readonly<Record<EventType, readonly [Who, readonly Partner['status'
   'replace-member': ['banker', ACTIVE],
   pause: ['banker', ACTIVE],
   resume: ['banker', ['paused']],
+  'delete-phone': ['either', ANY],
+  // The handler checks that nobody needs the name any more.
+  'delete-name': ['either', ANY],
 };
 
 function mayDo(state: Partner, event: Event): boolean {
@@ -113,7 +118,7 @@ function settleStatus(state: Partner): Partner {
   return status === state.status ? state : { ...state, status };
 }
 
-const HANDLERS = { ...setupHandlers, ...runHandlers };
+const HANDLERS = { ...setupHandlers, ...runHandlers, ...detailHandlers };
 
 function handle<T extends EventType>(state: Partner, event: EventOf<T>, now: Instant) {
   const handler = HANDLERS[event.type] as unknown as Handler<T>;

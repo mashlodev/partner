@@ -270,6 +270,16 @@ function MemberDetail(context: PartnerContext) {
           ))}
         </Card>
       </Section>
+      <Card layout="rows">
+        <ListRow
+          icon="lock"
+          tone="sunken"
+          title={isMe ? 'My details' : 'Their details'}
+          meta="See or delete the name and phone number"
+          href={links.details(code, id)}
+          chevron
+        />
+      </Card>
       <Hint icon="lock">Every step is logged and visible to the partner.</Hint>
 
       {showing === 'default' && (

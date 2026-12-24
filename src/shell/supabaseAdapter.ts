@@ -65,5 +65,22 @@ export function createSupabaseAdapter({ url, key, deviceId, fetch }: Options): D
         p_member_id: memberId,
         ...proof(credential),
       }),
+    makeSpareKey: (credential, id) =>
+      call('make_spare_key', { p_device: deviceId, p_id: id, ...proof(credential) }),
+    useSpareKey: (id, partnerCode, spareKey) =>
+      call('use_spare_key', {
+        p_device: deviceId,
+        p_id: id,
+        p_partner_code: partnerCode,
+        p_spare_key: spareKey,
+      }),
+    askForKey: (id, partnerCode) =>
+      call('ask_for_key', { p_device: deviceId, p_id: id, p_partner_code: partnerCode }),
+    collectKey: (id, partnerCode) =>
+      call('collect_key', { p_device: deviceId, p_id: id, p_partner_code: partnerCode }),
+    setPush: (credential, address) =>
+      call('set_push', { p_device: deviceId, p_address: address, ...proof(credential) }),
+    answerKeyRequest: (credential, number) =>
+      call('answer_key_request', { p_device: deviceId, p_number: number, ...proof(credential) }),
   };
 }

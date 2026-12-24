@@ -93,7 +93,9 @@ export function JoinPage() {
               Accept terms &amp; ask to join
             </Button>
             <Hint>
-              Your acceptance is saved with the date.
+              This agrees to the partner’s terms, the <a href={links.privacy}>privacy notice</a>,
+              and your details being stored in the United States. Your acceptance is saved with the
+              date.
               {terms.lockedSlots > 0 &&
                 ` Slots 1–${String(terms.lockedSlots)} are for members who’ve completed a partner.`}
             </Hint>
@@ -128,7 +130,7 @@ export function JoinPage() {
         />
         <TextField
           label="Phone number"
-          hint={`Optional · only ${banker} sees it`}
+          hint={`Optional · only ${banker} sees it, and you can delete it later`}
           icon="phone"
           type="tel"
           autoComplete="tel"

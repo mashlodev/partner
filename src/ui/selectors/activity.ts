@@ -142,6 +142,16 @@ function describe(board: Board, entry: LogEntry): Words {
       return change(`${by} paused the partner`, 'alert', 'late');
     case 'resume':
       return change(`${by} started the partner again`, 'check', 'paid');
+    case 'approve-banker-key':
+      return change(`${by} agreed to a new banker key`, 'key', 'accent');
+    case 'stop-banker-key':
+      return change(`${by} stopped a request for a new banker key`, 'key', 'late');
+    case 'new-banker-key':
+      return change('A new banker key was made. The old one stopped working', 'key', 'accent');
+    case 'delete-phone':
+      return change(`${by} deleted ${whose} phone number`, 'lock');
+    case 'delete-name':
+      return change(`${by} deleted ${whose} details`, 'lock');
     case 'cancel':
       return change(`${by} cancelled the partner`, 'x', 'late');
   }

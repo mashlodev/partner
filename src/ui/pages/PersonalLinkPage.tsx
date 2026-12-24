@@ -6,7 +6,7 @@ import { useServices } from '../../shell/services';
 import { Avatar, Button, ButtonLink, Card, Icon } from '../atoms';
 import { errorText } from '../copy/errors';
 import { firstName } from '../format';
-import { Notice, StatTile } from '../molecules';
+import { Hint, Notice, StatTile } from '../molecules';
 import { Hero, HeroStats, HeroText } from '../organisms';
 import { identityDraw } from '../selectors/setup';
 import { LoadingScreen } from '../templates/PartnerScreen';
@@ -57,6 +57,10 @@ export function PersonalLinkPage() {
       title={`Hi ${first}, is this you?`}
       footer={
         <>
+          <Hint>
+            The app keeps the record in the United States and never holds money.{' '}
+            <a href={links.privacy}>Privacy and terms</a>
+          </Hint>
           <Button
             onClick={() => {
               device.savePartner({ ...link, role: 'member' });

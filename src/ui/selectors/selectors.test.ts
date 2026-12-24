@@ -45,6 +45,8 @@ const seen = (partner: Partner, memberId?: string): Board => ({
   viewer: memberId === undefined ? { role: 'banker' } : { role: 'member', memberId },
   partner,
   codes: [],
+  keyRequests: [],
+  hasSpareKey: false,
 });
 const december = officeDecember();
 const mine = seen(december, 'you');

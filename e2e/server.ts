@@ -28,7 +28,13 @@ export async function sampleServer(page: Page) {
       postData: body,
       headers: { ...request.headers(), 'x-test-clock': now, 'cf-connecting-ip': network },
     });
-    let text = await answer.text();
+    // The page moved on before the answer arrived, so nobody is waiting for it.
+    const isGone = (error: Error) => {
+      if (error.message.includes('Response has been disposed')) return null;
+      throw error;
+    };
+    let text = await answer.text().catch(isGone);
+    if (text === null) return;
     for (const [demo, real] of codes) text = text.replaceAll(real, demo);
     await route.fulfill({ response: answer, body: text });
   });

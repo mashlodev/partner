@@ -9,18 +9,32 @@ afterAll(async () => {
 });
 
 const FUNCTIONS = [
+  'answer_key_request',
+  'ask_for_key',
+  'collect_key',
   'create_partner',
   'get_board',
   'identify',
+  'make_spare_key',
   'preview_partner',
   'request_join',
   'reset_member_code',
   'send_event',
+  'set_push',
+  'use_spare_key',
 ];
 const tables = async () =>
   (
     await rows<{ name: string }>("select tablename as name from pg_tables where schemaname = 'app'")
   ).map((t) => t.name);
+/** Gives up its place in the queue quickly, so it never blocks the tests running beside it. */
+async function truncate(table: string): Promise<string> {
+  for (let tries = 0; ; tries++) {
+    const code = await errorOf(`set lock_timeout = '50ms'; truncate app.${table} cascade`);
+    if (code !== '55P03' || tries === 200) return code;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
 let n = 0;
 const id = () => `access-${process.pid}-${Date.now()}-${++n}`;
 
@@ -92,7 +106,7 @@ describe('the public key', () => {
     }
   });
 
-  it('can call the seven functions and nothing else', async () => {
+  it('can call these functions and nothing else', async () => {
     const open = await rows<{ name: string }>(`
       select p.proname as name from pg_proc p
       where p.pronamespace in ('public'::regnamespace, 'app'::regnamespace)
@@ -216,7 +230,7 @@ describe('the record', () => {
     ])
       expect(await errorOf(sql, [p.id]), sql).toBe('23001');
     for (const table of ['audit_events', 'throws', 'draws', 'draw_payouts', 'reversals'])
-      expect(await errorOf(`truncate app.${table} cascade`), table).toBe('23001');
+      expect(await truncate(table), table).toBe('23001');
   });
 
   it('shows where it was tampered with', async () => {

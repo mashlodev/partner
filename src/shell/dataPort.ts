@@ -15,6 +15,11 @@ export type PortErrorCode =
   /** This code worked once, but the banker has replaced it. */
   | 'CODE_RESET'
   | 'TOO_MANY_TRIES'
+  /** Right, but it only works once, to get a new banker key. */
+  | 'SPARE_KEY'
+  | 'TOO_FEW_MEMBERS'
+  | 'TOO_MANY_KEY_REQUESTS'
+  | 'KEY_REQUEST_NOT_FOUND'
   | 'OFFLINE';
 
 export interface PortError {
@@ -57,6 +62,19 @@ export interface CodeStatus {
   readonly issuedAt: Instant;
 }
 
+/** Someone asking the members for a new banker key, because the old one and the phone are lost. */
+export interface KeyRequest {
+  /** Four digits shown to both sides, so a member can check by phone that it's really the banker. */
+  readonly number: string;
+  readonly askedAt: Instant;
+  /** The members who have approved. */
+  readonly approvedBy: readonly string[];
+  readonly needed: number;
+}
+
+/** How a request is going, for the phone that asked. */
+export type KeyProgress = Pick<KeyRequest, 'number' | 'needed'> & { readonly approvals: number };
+
 export interface Board {
   readonly partnerCode: string;
   readonly viewer: Exclude<Actor, { readonly role: 'guest' }>;
@@ -64,12 +82,22 @@ export interface Board {
   readonly partner: Partner;
   /** Empty unless the viewer is the banker. */
   readonly codes: readonly CodeStatus[];
+  /** Open requests for a new banker key. */
+  readonly keyRequests: readonly KeyRequest[];
+  /** Whether the banker has made a spare key. Always false for members. */
+  readonly hasSpareKey: boolean;
 }
 
 export interface Sent {
   readonly board: Board;
   /** A new member's code. It is only ever returned here. */
   readonly memberCode?: string;
+}
+
+/** Where a phone's reminders are sent. The browser makes it. */
+export interface PushAddress {
+  readonly endpoint: string;
+  readonly keys: { readonly p256dh: string; readonly auth: string };
 }
 
 export interface JoinRequest {
@@ -100,4 +128,24 @@ export interface DataPort {
   ): Result<{ readonly memberCode: string }>;
   send(credential: Credential, id: string, event: EventBody): Result<Sent>;
   resetMemberCode(credential: Credential, id: string, memberId: string): Result<Required<Sent>>;
+
+  /** Makes a spare banker key. An earlier spare stops working. */
+  makeSpareKey(
+    credential: Credential,
+    id: string,
+  ): Result<{ readonly spareKey: string; readonly board: Board }>;
+  /** Swaps a spare key for a new banker key. The old key and the spare stop working. */
+  useSpareKey(
+    id: string,
+    partnerCode: string,
+    spareKey: string,
+  ): Result<{ readonly bankerKey: string }>;
+  /** Asks the members for a new banker key. The id is this phone's proof that it asked. */
+  askForKey(id: string, partnerCode: string): Result<KeyProgress>;
+  /** The new key once enough members have approved. Until then, how many have. */
+  collectKey(id: string, partnerCode: string): Result<KeyProgress | { readonly bankerKey: string }>;
+  /** Sends this person's reminders to this phone, or stops them. */
+  setPush(credential: Credential, address: PushAddress | null): Result<{ readonly on: boolean }>;
+  /** A member approves a request, or the banker stops it. */
+  answerKeyRequest(credential: Credential, number: string): Result<{ readonly board: Board }>;
 }

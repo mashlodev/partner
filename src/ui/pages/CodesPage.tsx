@@ -16,6 +16,8 @@ import { type PartnerContext, PartnerScreen } from '../templates/PartnerScreen';
 import { Screen } from '../templates/Screen';
 import { Section, TopBar } from '../templates/TopBar';
 import styles from './CodesPage.module.css';
+import { KeySheet } from './KeySheet';
+import { KeyRequests } from './KeyRequests';
 import { ShareCode } from './ShareCode';
 
 const statusText = (member: Member, status: CodeStatus, today: string) => {
@@ -32,7 +34,8 @@ function Codes({ board, code, today, sender }: PartnerContext) {
   const [asking, setAsking] = useState<Member | null>(null);
   const [issued, setIssued] = useState<{ memberId: string; memberCode: string } | null>(null);
   const { said, copyText } = useCopy();
-  const { resetCode, busy, error } = sender;
+  const [spare, setSpare] = useState<string | null>(null);
+  const { resetCode, makeSpareKey, busy, error } = sender;
   const rows = codes.flatMap((status) => {
     const member = findMember(partner, status.memberId);
     return member && member.status !== 'requested' ? [{ member, status }] : [];
@@ -50,6 +53,7 @@ function Codes({ board, code, today, sender }: PartnerContext) {
   return (
     <Screen title="Codes & access">
       <TopBar title="Codes & access" backHref={back} />
+      <KeyRequests board={board} sender={sender} />
       <Card>
         <div className={styles.code}>
           <div className={styles.words}>
@@ -104,6 +108,30 @@ function Codes({ board, code, today, sender }: PartnerContext) {
           Opens the banker view on a new phone. Keep it private, like a bank PIN.
         </p>
       </Card>
+      <Card>
+        <div className={styles.code}>
+          <div className={styles.words}>
+            <h2 className={styles.label}>Spare key</h2>
+            <p className={styles.text}>
+              {board.hasSpareKey
+                ? 'You’ve made one. Making another stops the first one working.'
+                : 'Leave one with someone you trust, in case you lose this phone and your key.'}
+            </p>
+          </div>
+          <Button
+            variant="link"
+            size="small"
+            busy={busy}
+            onClick={() =>
+              void makeSpareKey().then((made) => {
+                if (made) setSpare(made.spareKey);
+              })
+            }
+          >
+            {board.hasSpareKey ? 'Make another spare key' : 'Make a spare key'}
+          </Button>
+        </div>
+      </Card>
       <p role="status" className={styles.said}>
         {said}
       </p>
@@ -115,7 +143,7 @@ function Codes({ board, code, today, sender }: PartnerContext) {
           </span>
         }
       >
-        {error && !asking && <Notice title="The code didn’t change">{errorText(error)}</Notice>}
+        {error && !asking && <Notice title="Nothing changed">{errorText(error)}</Notice>}
         <Card layout="rows">
           {rows.map(({ member, status }) => {
             const isOpened = status.phones > 0;
@@ -172,6 +200,19 @@ function Codes({ board, code, today, sender }: PartnerContext) {
             Keep the old one
           </Button>
         </Sheet>
+      )}
+      {spare !== null && (
+        <KeySheet
+          title="Your spare key"
+          description="It’s only shown now. Print it or write it down, and leave it with someone you trust. It gets you a new banker key once, and signs out your old phone."
+          label={`${partner.terms.name} · ${formatPartnerCode(code)} · spare key`}
+          bankerKey={spare}
+          onClose={() => {
+            setSpare(null);
+          }}
+        >
+          Whoever holds it can take over as banker, so choose carefully.
+        </KeySheet>
       )}
       {issued && (
         <ShareCode

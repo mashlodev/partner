@@ -1,11 +1,12 @@
 import { makeBankerKey, makeMemberCode, makePartnerCode, type NextByte } from '../core/codes';
 import { findMember } from '../core/ledger';
 import { apply, createPartner } from '../core/reducer';
-import type { Actor, EventBody, Instant, Partner } from '../core/types';
+import type { Actor, EventBody, Instant, KeyChange, Partner } from '../core/types';
 import type {
   Board,
   Credential,
   DataPort,
+  KeyProgress,
   PartnerPreview,
   PortError,
   PortFailure,
@@ -21,7 +22,7 @@ interface MemberCode {
 
 interface PartnerRecord {
   partner: Partner;
-  readonly bankerKey: string;
+  bankerKey: string;
   /** The phone and the id createPartner was sent with. */
   readonly createdBy: string;
   codes: readonly MemberCode[];
@@ -31,6 +32,20 @@ interface PartnerRecord {
   resets: Readonly<Record<string, string>>;
   /** Members who asked to join, by the phone and id they asked with. */
   joins?: Readonly<Record<string, string>>;
+  spareKey?: string | undefined;
+  /** Replaced banker keys, so a signed-out phone gets a clear answer. */
+  oldKeys?: readonly string[];
+  keyRequests?: readonly StoredKeyRequest[];
+  /** Banker keys handed out by a spare key or the members, by the phone and id that asked. */
+  newKeys?: Readonly<Record<string, string>>;
+}
+
+interface StoredKeyRequest {
+  /** The phone and id it was asked with. */
+  readonly askedBy: string;
+  readonly number: string;
+  readonly askedAt: Instant;
+  readonly approvedBy: readonly string[];
 }
 
 /** Plain data, so it can be written to the phone's storage as it is. */
@@ -50,6 +65,11 @@ interface Options {
 
 const TRIES = 3;
 const PAUSE_MS = 10 * 60_000;
+/** Requests for a new banker key end by themselves, and few can be open at once. */
+const KEY_REQUEST_MS = 3 * 24 * 60 * 60_000;
+const KEY_REQUESTS = 3;
+/** One person must never be able to take over a partner alone. */
+const FEWEST_APPROVALS = 2;
 
 const refuse = (error: PortError): PortFailure => ({ error });
 const positionsOf = (partner: Partner, memberId: string) =>
@@ -156,8 +176,17 @@ export function createMemoryAdapter(
       }
       return { record, viewer };
     }
-    if (!isBanker && record.retired.includes(credential.memberCode))
+    if (
+      isBanker
+        ? record.oldKeys?.includes(credential.bankerKey)
+        : record.retired.includes(credential.memberCode)
+    )
       return refuse({ code: 'CODE_RESET', field });
+    // Right, so it isn't a wrong guess, but it opens nothing by itself.
+    if (isBanker && record.spareKey === credential.bankerKey) {
+      forgive(key);
+      return refuse({ code: 'SPARE_KEY', field });
+    }
 
     const wrong = (data.guesses[key]?.wrong ?? 0) + 1;
     const lockedUntil = new Date(Date.parse(now()) + PAUSE_MS).toISOString();
@@ -167,6 +196,55 @@ export function createMemoryAdapter(
     return isLocked
       ? refuse({ code: 'TOO_MANY_TRIES', field, retryAt: lockedUntil })
       : refuse({ code: 'CODE_NOT_RECOGNISED', field, triesLeft: TRIES - wrong });
+  }
+
+  /** Members who have opened the partner with the code they have now. */
+  const mayApprove = (record: PartnerRecord): readonly string[] =>
+    record.partner.members
+      .filter((m) => !m.isBanker && (m.status === 'active' || m.status === 'defaulted'))
+      .map((m) => m.id)
+      .filter((id) => record.codes.some((c) => c.memberId === id && c.phones.length > 0));
+  /** At least half of them. */
+  const needed = (record: PartnerRecord) =>
+    Math.max(FEWEST_APPROVALS, Math.ceil(mayApprove(record).length / 2));
+  const openRequests = (record: PartnerRecord) =>
+    (record.keyRequests ?? []).filter(
+      (r) => Date.parse(r.askedAt) + KEY_REQUEST_MS > Date.parse(now()),
+    );
+  const approvals = (record: PartnerRecord, request: StoredKeyRequest) =>
+    request.approvedBy.filter((id) => mayApprove(record).includes(id)).length;
+  const progressOf = (record: PartnerRecord, request: StoredKeyRequest): KeyProgress => ({
+    number: request.number,
+    approvals: approvals(record, request),
+    needed: needed(record),
+  });
+
+  function note(record: PartnerRecord, type: KeyChange, by: Actor): void {
+    const entry = {
+      id: makeBankerKey(nextByte),
+      at: now(),
+      by,
+      type,
+      ...(by.role === 'member' && { memberId: by.memberId }),
+    };
+    record.partner = { ...record.partner, log: [...record.partner.log, entry] };
+  }
+
+  /** Every earlier way in as the banker stops working. */
+  function replaceKey(record: PartnerRecord, sender: string): { readonly bankerKey: string } {
+    const bankerKey = makeBankerKey(nextByte);
+    record.oldKeys = [
+      ...(record.oldKeys ?? []),
+      record.bankerKey,
+      ...(record.spareKey === undefined ? [] : [record.spareKey]),
+    ];
+    record.bankerKey = bankerKey;
+    record.spareKey = undefined;
+    record.keyRequests = [];
+    record.newKeys = { ...record.newKeys, [sender]: bankerKey };
+    note(record, 'new-banker-key', { role: 'banker' });
+    changed();
+    return { bankerKey };
   }
 
   const boardOf = (partnerCode: string, record: PartnerRecord, viewer: Board['viewer']): Board => ({
@@ -181,6 +259,17 @@ export function createMemoryAdapter(
             phones: phones.length,
           }))
         : [],
+    // Someone still waiting to be approved has no say in it.
+    keyRequests:
+      viewer.role === 'member' &&
+      findMember(record.partner, viewer.memberId)?.status === 'requested'
+        ? []
+        : openRequests(record).map(({ askedBy: _askedBy, approvedBy, ...request }) => ({
+            ...request,
+            approvedBy: approvedBy.filter((id) => mayApprove(record).includes(id)),
+            needed: needed(record),
+          })),
+    hasSpareKey: viewer.role === 'banker' && record.spareKey !== undefined,
   });
 
   const previewOf = (partnerCode: string, { partner }: PartnerRecord): PartnerPreview => ({
@@ -343,6 +432,98 @@ export function createMemoryAdapter(
         record.resets = { ...record.resets, [id]: memberCode };
         changed();
         return { board: boardOf(credential.partnerCode, record, viewer), memberCode };
+      }),
+
+    makeSpareKey: (credential, id) =>
+      answer(() => {
+        const found = authenticate(credential);
+        if ('error' in found) return found;
+        const { record, viewer } = found;
+        if (viewer.role !== 'banker') return refuse({ code: 'NOT_ALLOWED', field: 'by' });
+        const spareKey = record.newKeys?.[sentBy(id)] ?? makeBankerKey(nextByte);
+        if (record.newKeys?.[sentBy(id)] === undefined) {
+          if (record.spareKey !== undefined)
+            record.oldKeys = [...(record.oldKeys ?? []), record.spareKey];
+          record.spareKey = spareKey;
+          record.newKeys = { ...record.newKeys, [sentBy(id)]: spareKey };
+          changed();
+        }
+        return { spareKey, board: boardOf(credential.partnerCode, record, viewer) };
+      }),
+
+    useSpareKey: (id, partnerCode, spareKey) =>
+      answer(() => {
+        const record = find(partnerCode);
+        const earlier = record?.newKeys?.[sentBy(id)];
+        if (earlier !== undefined) return { bankerKey: earlier };
+        const found = authenticate({ partnerCode, bankerKey: spareKey });
+        if (!('error' in found)) return refuse({ code: 'CODE_NOT_RECOGNISED', field: 'bankerKey' });
+        if (!record || found.error.code !== 'SPARE_KEY') return found;
+        return replaceKey(record, sentBy(id));
+      }),
+
+    askForKey: (id, partnerCode) =>
+      answer(() => {
+        const record = find(partnerCode);
+        if (!record) return notFound();
+        const open = openRequests(record);
+        const earlier = open.find((r) => r.askedBy === sentBy(id));
+        if (earlier) return progressOf(record, earlier);
+        if (mayApprove(record).length < FEWEST_APPROVALS)
+          return refuse({ code: 'TOO_FEW_MEMBERS', field: 'partnerCode' });
+        if (open.length >= KEY_REQUESTS)
+          return refuse({ code: 'TOO_MANY_KEY_REQUESTS', field: 'partnerCode' });
+        const number = unused(
+          () => String(((nextByte() << 8) | nextByte()) % 10_000).padStart(4, '0'),
+          (n) => open.some((r) => r.number === n),
+        );
+        const request = { askedBy: sentBy(id), number, askedAt: now(), approvedBy: [] };
+        record.keyRequests = [...open, request];
+        changed();
+        return progressOf(record, request);
+      }),
+
+    collectKey: (id, partnerCode) =>
+      answer(() => {
+        const record = find(partnerCode);
+        if (!record) return notFound();
+        const earlier = record.newKeys?.[sentBy(id)];
+        if (earlier !== undefined) return { bankerKey: earlier };
+        const request = openRequests(record).find((r) => r.askedBy === sentBy(id));
+        if (!request) return refuse({ code: 'KEY_REQUEST_NOT_FOUND', field: 'partnerCode' });
+        return approvals(record, request) >= needed(record)
+          ? replaceKey(record, sentBy(id))
+          : progressOf(record, request);
+      }),
+
+    // Nothing here can send a reminder, so there is nothing to keep.
+    setPush: (credential, address) =>
+      answer(() => {
+        const found = authenticate(credential);
+        return 'error' in found ? found : { on: address !== null };
+      }),
+
+    answerKeyRequest: (credential, number) =>
+      answer(() => {
+        const found = authenticate(credential);
+        if ('error' in found) return found;
+        const { record, viewer } = found;
+        const open = openRequests(record);
+        const request = open.find((r) => r.number === number);
+        if (viewer.role === 'member' && !mayApprove(record).includes(viewer.memberId))
+          return refuse({ code: 'NOT_ALLOWED', field: 'by' });
+        if (!request) return refuse({ code: 'KEY_REQUEST_NOT_FOUND', field: 'number' });
+        if (viewer.role === 'banker') {
+          record.keyRequests = open.filter((r) => r !== request);
+          note(record, 'stop-banker-key', viewer);
+          changed();
+        } else if (!request.approvedBy.includes(viewer.memberId)) {
+          const approvedBy = [...request.approvedBy, viewer.memberId];
+          record.keyRequests = open.map((r) => (r === request ? { ...r, approvedBy } : r));
+          note(record, 'approve-banker-key', viewer);
+          changed();
+        }
+        return { board: boardOf(credential.partnerCode, record, viewer) };
       }),
   };
 }

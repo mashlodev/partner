@@ -14,7 +14,7 @@ import { Button, ButtonLink } from '../atoms';
 import { errorText } from '../copy/errors';
 import { Hint, Notice } from '../molecules';
 import { bankerFirstName, viewerOf } from '../selectors/partner';
-import { Screen } from './Screen';
+import { OfflineContext, Screen } from './Screen';
 import { TopBar } from './TopBar';
 
 export interface PartnerContext {
@@ -115,5 +115,9 @@ export function PartnerScreen({
         action="Back to the partner"
       />
     );
-  return <>{children({ board, code: pcode, today: clock.today(), sender })}</>;
+  return (
+    <OfflineContext.Provider value={result.since ?? null}>
+      {children({ board, code: pcode, today: clock.today(), sender })}
+    </OfflineContext.Provider>
+  );
 }

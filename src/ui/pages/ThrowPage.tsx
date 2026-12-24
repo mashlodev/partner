@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { links } from '../../shell/links';
+import { useWaitingThrows } from '../../shell/services';
 import type { PayMethod } from '../../core/types';
 import { Button, Card, Chips, StatusChip, TextField } from '../atoms';
 import { errorText } from '../copy/errors';
@@ -33,7 +34,7 @@ function ThrowForm({ board, code, today, sender, memberId, next }: FormProps) {
   const [method, setMethod] = useState<PayMethod>('bank');
   const [paidOn, setPaidOn] = useState(today);
   const [ref, setRef] = useState('');
-  const { send, busy, error, clearError } = sender;
+  const { recordThrow, busy, error, clearError } = sender;
   const isBanker = board.viewer.role === 'banker';
   const isMine = viewerOf(board)?.id === memberId;
   const name = firstName(findMember(partner, memberId)?.name ?? '');
@@ -44,7 +45,7 @@ function ThrowForm({ board, code, today, sender, memberId, next }: FormProps) {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const sent = await send({
+    const sent = await recordThrow({
       type: 'record-throw',
       memberId,
       period: next.period,
@@ -53,7 +54,12 @@ function ThrowForm({ board, code, today, sender, memberId, next }: FormProps) {
       paidOn,
       ...(ref.trim() && { ref: ref.trim() }),
     });
-    const recorded = sent?.board.partner.throws.findLast((t) => t.memberId === memberId);
+    if (!sent) return;
+    if ('kept' in sent) {
+      void navigate(`/p/${code}`, { replace: true });
+      return;
+    }
+    const recorded = sent.board.partner.throws.findLast((t) => t.memberId === memberId);
     if (recorded) void navigate(`/p/${code}/receipt/${recorded.id}`, { replace: true });
   }
 
@@ -151,6 +157,16 @@ function ThrowFor(context: PartnerContext) {
   // Only the banker can record a throw for someone else.
   const memberId = board.viewer.role === 'banker' ? (params.get('for') ?? mine) : mine;
   const next = nextThrow(board.partner, memberId, today);
+  const isWaiting = useWaitingThrows(code).some((t) => t.event.memberId === memberId && !t.error);
+  if (isWaiting)
+    return (
+      <MessageScreen
+        title="Waiting to send"
+        text="A throw is already saved on this phone. It goes to the partner when you’re back online."
+        href={links.partner(code)}
+        action="Back to the partner"
+      />
+    );
   if (!next)
     return (
       <MessageScreen

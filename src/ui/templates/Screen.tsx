@@ -1,4 +1,8 @@
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, createContext, useContext, useEffect, useRef } from 'react';
+import { formatDate, formatTime } from '../format';
+import { jamaicaDate } from '../../core/dates';
+import type { Instant } from '../../core/types';
+import { Hint } from '../molecules';
 import { BottomNav, type Tab } from '../organisms';
 import styles from './Screen.module.css';
 
@@ -11,12 +15,16 @@ interface ScreenProps {
   readonly nav?: { readonly current: Tab; readonly partnerCode: string } | undefined;
 }
 
+/** When what's on screen was last up to date, while there is no connection. */
+export const OfflineContext = createContext<Instant | null>(null);
+
 /** False until the first screen is up. Focus only moves when someone goes from one to another. */
 let hasShownOne = false;
 
 /** Template. One column that fits a 320px phone, with a main landmark and a way to skip to it. */
 export function Screen({ title, children, footer, nav }: ScreenProps) {
   const main = useRef<HTMLElement>(null);
+  const since = useContext(OfflineContext);
 
   useEffect(() => {
     document.title = `${title} · Partner`;
@@ -59,6 +67,14 @@ export function Screen({ title, children, footer, nav }: ScreenProps) {
         Skip to main content
       </a>
       <main ref={main} id="main" tabIndex={-1} className={styles.main}>
+        {since !== null && (
+          <div role="status">
+            <Hint icon="alert">
+              You’re offline. This is from {formatDate(jamaicaDate(since), 'day')},{' '}
+              {formatTime(since)}.
+            </Hint>
+          </div>
+        )}
         <div className={styles.content}>{children}</div>
         {footer && <div className={styles.footer}>{footer}</div>}
       </main>

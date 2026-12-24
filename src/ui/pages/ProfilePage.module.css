@@ -25,3 +25,16 @@
   color: var(--ink-secondary);
   font-size: var(--text-sm);
 }
+
+.setting {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.settingText {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-sm);
+}

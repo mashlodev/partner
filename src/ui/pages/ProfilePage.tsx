@@ -2,12 +2,15 @@ import { useState } from 'react';
 import { formatPartnerCode } from '../../core/codes';
 import type { SavedPartner } from '../../shell/device';
 import { useBoards, useSavedPartners, useServices } from '../../shell/services';
-import { Button, Card } from '../atoms';
-import { Hint } from '../molecules';
+import { links } from '../../shell/links';
+import { usePush } from '../../shell/usePush';
+import { Button, ButtonLink, Card } from '../atoms';
+import { Hint, ListRow } from '../molecules';
 import { Sheet } from '../organisms';
 import { viewerOf } from '../selectors/partner';
 import { Screen } from '../templates/Screen';
 import { PageTitle, Section } from '../templates/TopBar';
+import { Reminders } from './Reminders';
 import styles from './ProfilePage.module.css';
 
 export function ProfilePage() {
@@ -26,6 +29,11 @@ export function ProfilePage() {
     const result = results[i];
     return result?.state === 'ready' ? (viewerOf(result.board)?.name ?? '') : '';
   };
+  const meIn = (i: number) => {
+    const result = results[i];
+    return result?.state === 'ready' ? viewerOf(result.board)?.id : undefined;
+  };
+  const { forget } = usePush();
   const removingName = removing ? nameOf(saved.indexOf(removing), removing) : '';
 
   return (
@@ -61,6 +69,16 @@ export function ProfilePage() {
                     Switch to {partner.role === 'banker' ? 'member' : 'banker'}
                   </Button>
                 )}
+                {meIn(i) !== undefined && (
+                  <ButtonLink
+                    variant="link"
+                    size="small"
+                    aria-label={`My details in ${nameOf(i, partner)}`}
+                    href={links.details(partner.partnerCode, meIn(i) ?? '')}
+                  >
+                    My details
+                  </ButtonLink>
+                )}
                 <Button
                   variant="link"
                   size="small"
@@ -78,6 +96,17 @@ export function ProfilePage() {
           <Hint icon="smartphone">Nothing is saved on this phone.</Hint>
         )}
       </Section>
+      <Reminders />
+      <Card layout="rows">
+        <ListRow
+          icon="lock"
+          tone="sunken"
+          title="Privacy and terms"
+          meta="What we keep, who sees it, and how to delete it"
+          href={links.privacy}
+          chevron
+        />
+      </Card>
       {demo && (
         <Section title="Sample data">
           <Hint align="start">
@@ -108,6 +137,7 @@ export function ProfilePage() {
         >
           <Button
             onClick={() => {
+              forget(removing);
               device.removePartner(removing.partnerCode);
               setRemoving(null);
             }}

@@ -119,12 +119,15 @@ export type Actor =
   | { readonly role: 'member'; readonly memberId: string }
   | { readonly role: 'guest' };
 
+/** Changes to the banker key. They are logged, but the rules about money never see them. */
+export type KeyChange = 'approve-banker-key' | 'stop-banker-key' | 'new-banker-key';
+
 /** Visible to every member, so it never holds phone numbers or codes. */
 export interface LogEntry {
   readonly id: string;
   readonly at: Instant;
   readonly by: Actor;
-  readonly type: Event['type'];
+  readonly type: Event['type'] | KeyChange;
   readonly memberId?: string;
   readonly period?: number;
   readonly amountMinor?: number;
@@ -221,7 +224,10 @@ export type EventBody =
       readonly reason: string;
     })
   | { readonly type: 'pause'; readonly reason: string }
-  | { readonly type: 'resume' };
+  | { readonly type: 'resume' }
+  // Deleting someone's details. What they threw and drew stays.
+  | { readonly type: 'delete-phone'; readonly memberId: string }
+  | { readonly type: 'delete-name'; readonly memberId: string };
 
 /** The id is also the idempotency key: sending the same event twice records it once (NFR-33). */
 export type Event = EventBody & { readonly id: string; readonly by: Actor };
@@ -252,6 +258,7 @@ export type ErrorCode =
   | 'NOT_ALLOWED'
   | 'THROW_NOT_CONFIRMED'
   | 'NOTHING_OWED'
+  | 'NOTHING_TO_DELETE'
   | 'NOTHING_TO_PAY'
   | 'NO_OPEN_SLOT'
   | 'PERIOD_NOT_OPEN'
