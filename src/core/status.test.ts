@@ -5,7 +5,7 @@ import { BANKER, TODAY, officeDecember, officeStarted, step } from './testing/of
 const december = officeDecember();
 
 describe('the sample board on 23 December', () => {
-  it('matches the Figma totals', () => {
+  it('matches the sample board totals', () => {
     expect(periodSummary(december, 4, TODAY)).toEqual({
       potMinor: 12_000_000,
       confirmedMinor: 8_000_000,

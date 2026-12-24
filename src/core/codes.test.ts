@@ -84,7 +84,7 @@ describe('reading codes', () => {
     expect(formatMemberCode('K7M42Q')).toBe('K7M-42Q');
     expect(formatBankerKey('ABCDEFGH2345')).toBe('ABCD EFGH 2345');
   });
-  it('reads the personal link from the handoff, and refuses half a link', () => {
+  it('reads a personal link, and refuses half a link', () => {
     expect(parsePersonalLink('OFC7Q2K-K7M42Q')).toEqual({
       partnerCode: 'OFC7Q2K',
       memberCode: 'K7M42Q',

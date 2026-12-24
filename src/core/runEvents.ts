@@ -270,6 +270,8 @@ export const runHandlers: Handlers<RunEvent> = {
     const current = currentPeriod(state.terms, jamaicaDate(now));
     const thrown = liveThrows(state).some((t) => isTheirs(t.memberId) && t.period === current);
     const fromPeriod = Math.max(old.fromPeriod, thrown ? current + 1 : current);
+    // Otherwise they would collect a pot without ever throwing a hand.
+    if (fromPeriod > state.terms.nHands) return fail('NOTHING_OWED', 'oldMemberId');
     const added = newMember(
       state.members,
       {

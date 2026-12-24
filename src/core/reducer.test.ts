@@ -356,6 +356,38 @@ describe('late members', () => {
       'MEMBER_NOT_FOUND',
     );
   });
+  it.each([true, false])(
+    'refuses once the last month is paid: nothing is left for a newcomer to throw (exempt: %s)',
+    (lastDrawerExempt) => {
+      const started = officeStarted();
+      const last = started.terms.nHands;
+      const s = { ...started, terms: { ...started.terms, lastDrawerExempt } };
+      const inLastMonth = '2027-08-20T12:00:00Z';
+      // Someone who still throws in the last month, even when its drawer does not.
+      const member = s.members.find(
+        (m) => !m.isBanker && !s.slots[last - 1]?.shares.some((x) => x.memberId === m.id),
+      )!;
+      const swap = replace(member.id);
+      expect(errorOf(s, BANKER, swap, inLastMonth)).toBeNull();
+      const paid = step(
+        s,
+        BANKER,
+        {
+          type: 'record-throw',
+          memberId: member.id,
+          period: last,
+          amountMinor: (s.terms.handMinor / 2) * member.halves,
+          method: 'cash',
+          paidOn: '2027-08-20',
+        },
+        inLastMonth,
+      );
+      expect(errorOf(paid, BANKER, swap, inLastMonth)).toEqual({
+        code: 'NOTHING_OWED',
+        field: 'oldMemberId',
+      });
+    },
+  );
   it('marks a default only with a reason', () => {
     expect(
       errorOf(december, BANKER, { type: 'mark-default', memberId: 'rushane', reason: '' })?.code,
@@ -488,7 +520,12 @@ describe('any sequence of events', () => {
     const member = pick(s.members, a)!;
     const throwId = pick(s.throws, a)?.id ?? 'none';
     const drawId = pick(s.draws, a)?.id ?? 'none';
-    const swap = pick(s.swaps, a);
+    // Mostly a swap still open, and the next owner who has not agreed, so that some get approved.
+    const open = s.swaps.filter((x) => x.status === 'open');
+    const swap = pick(open.length > 0 && c % 4 !== 0 ? open : s.swaps, a);
+    const waitingFor = swap?.slots
+      .flatMap((p) => s.slots[p - 1]?.shares ?? [])
+      .find((x) => !swap.agreedBy.includes(x.memberId))?.memberId;
     const reason = 'why';
     const amountMinor = c % 3 === 0 ? 1 + c : (s.terms.handMinor / 2) * member.halves;
     const mine = s.slots.find((x) => x.shares.some((y) => y.memberId === member.id))?.position ?? 1;
@@ -540,7 +577,7 @@ describe('any sequence of events', () => {
       {
         type: 'agree-swap',
         swapId: swap?.id ?? 'none',
-        memberId: s.slots[(swap?.slots[1] ?? 1) - 1]?.shares[b % 2]?.memberId ?? member.id,
+        memberId: (b % 4 === 0 ? undefined : waitingFor) ?? member.id,
       },
       { type: 'approve-swap', swapId: swap?.id ?? 'none' },
       { type: 'decline-swap', swapId: c % 4 === 0 ? (swap?.id ?? 'none') : 'none' },

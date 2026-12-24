@@ -103,7 +103,7 @@ export function throwHand(
     : recorded;
 }
 
-/** The handoff's sample board on 23 December 2026: period 4 of 12. */
+/** The sample board on 23 December 2026: period 4 of 12. */
 export function officeDecember(): Partner {
   let state = officeStarted();
   for (const [period, month, day] of [
