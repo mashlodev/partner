@@ -17,6 +17,7 @@ const GONE = [404, 410];
 /** Sends everything that is due. Returns counts only: no names, codes or addresses (NFR-62). */
 export async function run({ call, send, pause }: Tools) {
   const counts = { sent: 0, failed: 0, gone: 0 };
+  const again: Pick<Notice, 'partnerCode' | 'key'>[] = [];
   for (;;) {
     const notices = (await call('take_notices', { p_most: MOST })) as readonly Notice[];
     const gone: string[] = [];
@@ -37,14 +38,22 @@ export async function run({ call, send, pause }: Tools) {
           gone.push(address.endpoint);
           return;
         }
-        if (status >= 400 && status < 500 && status !== 429) break;
+        // The message itself was refused, so sending it again won't help.
+        if (status >= 400 && status < 500 && status !== 429) {
+          counts.failed++;
+          return;
+        }
       }
       counts.failed++;
+      again.push({ partnerCode: notice.partnerCode, key: notice.key });
     };
     for (let i = 0; i < notices.length; i += AT_ONCE)
       await Promise.all(notices.slice(i, i + AT_ONCE).map(one));
 
     if (gone.length > 0) await call('drop_push', { p_endpoints: gone });
-    if (notices.length < MOST) return counts;
+    if (notices.length < MOST) break;
   }
+  // Only now, or this run would take the same ones again. The next one is ten minutes away.
+  if (again.length > 0) await call('return_notices', { p_notices: again });
+  return counts;
 }

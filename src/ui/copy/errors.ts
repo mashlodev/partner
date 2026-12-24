@@ -1,3 +1,4 @@
+import type { PushProblem } from '../../shell/usePush';
 import type { PortError, PortErrorCode } from '../../shell/dataPort';
 import { formatTime, plural } from '../format';
 
@@ -43,7 +44,7 @@ const SENTENCES: Readonly<Record<PortErrorCode, Sentence>> = {
       ? 'Too many wrong tries. Wait 10 minutes, then try again.'
       : `Too many wrong tries. You can try again at ${formatTime(retryAt)}.`,
   TOO_MANY_KEY_REQUESTS:
-    'Three people have already asked for a new key. Ask your members to check with you, or try again in a few days.',
+    'Five people are already being approved for a new key. Ask your members to check with you, or try again in a few days.',
   OFFLINE: 'We couldn’t connect. Check your internet, then try again. Nothing was recorded twice.',
 
   // Setting up
@@ -108,3 +109,18 @@ export function errorText(error: PortError, names: Names = {}): string {
   const sentence = SENTENCES[error.code];
   return typeof sentence === 'string' ? sentence : sentence(error, names);
 }
+
+/** Why the reminders switch didn't do all it should. */
+export const REMINDER_PROBLEMS: Readonly<
+  Record<PushProblem, readonly [title: string, text: string]>
+> = {
+  refused: [
+    'Reminders are still off',
+    'Your phone needs your permission to show them. Try again and choose Allow.',
+  ],
+  failed: ['Reminders didn’t change', 'Check your internet, then try again.'],
+  later: [
+    'Reminders are on, but not for every partner yet',
+    'We couldn’t reach them all. We’ll finish when you’re back online.',
+  ],
+};

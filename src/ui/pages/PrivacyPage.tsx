@@ -74,8 +74,12 @@ export function PrivacyPage() {
       </Topic>
       <Topic title="How long we keep it">
         <p>
-          Until you ask for it to be deleted. Nothing is deleted automatically, even after a partner
-          ends.
+          Until you ask for it to be deleted. Your name and payments aren’t deleted automatically,
+          even after a partner ends.
+        </p>
+        <p>
+          If you ask to join and the banker doesn’t approve you, your request is deleted when the
+          partner starts.
         </p>
       </Topic>
       <Topic title="Deleting your details">

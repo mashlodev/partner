@@ -18,7 +18,7 @@ const address = (name: string) => ({
 });
 
 /** Three hands of J$10,000 from 30 January 2027. Due on the 28th, 3 days of grace, drawn on the 30th. */
-async function partner() {
+async function partner(change: Partial<typeof OFFICE_TERMS> = {}) {
   const device = randomUUID();
   const made = await call<{ partnerCode: string; bankerKey: string }>('create_partner', {
     p_device: device,
@@ -30,6 +30,7 @@ async function partner() {
       dueDay: 28,
       drawDay: 30,
       graceDays: 3,
+      ...change,
     },
     p_banker: { name: 'Marcia Brown', halves: 2 },
   });
@@ -106,6 +107,14 @@ describe('what is due', () => {
     // Jamaica's day starts at 5 am UTC.
     expect(without(await due(p, '2027-01-24', '23:30'))).toEqual([]);
     expect(without(await due(p, '2027-01-25', '00:30'))).toEqual(everyone('throw-soon'));
+  });
+
+  it('reminds people before the day even when it comes just after the last draw', async () => {
+    // Drawn on the 28th and due on the 1st, so each period opens days before its due date.
+    const p = await partner({ startDate: '2027-01-31', drawDay: 31, dueDay: 1 });
+    // Until 31 January the first period is still open, and the second is due on 1 February.
+    expect(await due(p, '2027-01-29')).toContain('devon throw-soon');
+    expect(await due(p, '2027-01-28')).not.toContain('devon throw-soon');
   });
 
   it('stops asking once a throw is recorded, and tells the banker', async () => {
@@ -234,6 +243,35 @@ describe('sending', () => {
     ]);
   });
 
+  it('tries again only for the phone that couldn’t be reached', async () => {
+    const p = await partner();
+    await call('set_push', { ...p.devon, p_address: address('devon') });
+    await call('set_push', { ...p.devon, p_device: randomUUID(), p_address: address('tablet') });
+    const first = await take('2027-01-28');
+    expect(short(first)).toEqual(['devon throw-today', 'tablet throw-today']);
+    const failed = first.filter((n) => n.address.endpoint.endsWith('tablet'));
+    await pool.query('select public.return_notices($1)', [JSON.stringify(failed)]);
+    expect(short(await take('2027-01-28', '09:10'))).toEqual(['tablet throw-today']);
+  });
+
+  it('tells a phone that opened a member’s place and the banker’s about both', async () => {
+    const p = await partner();
+    const asDevon = { ...p.devon, p_device: p.banker.p_device };
+    for (const who of [asDevon, p.banker])
+      expect(await call('set_push', { ...who, p_address: address('shared') })).toEqual({
+        on: true,
+      });
+    await p.send(p.kemar, throwFor('kemar'));
+    expect(short(await take('2027-01-28'))).toEqual([
+      'shared draw-next',
+      'shared throw-today',
+      'shared throw-today',
+      'shared throw-waiting',
+    ]);
+    await call('set_push', { ...asDevon, p_address: null });
+    expect(await value('select count(*) from app.push where partner_id = $1', [p.id])).toBe('0');
+  });
+
   it('stops when it is turned off, the code is reset, the key is replaced or the name goes', async () => {
     const p = await partner();
     const count = async () =>
@@ -255,6 +293,7 @@ describe('sending', () => {
       p_id: randomUUID(),
       p_spare_key: spareKey,
     });
+    expect(await count()).toBe(0);
     expect(await take('2027-01-28')).toEqual([]);
 
     await call('set_push', { ...p.devon, p_address: address('devon') });
@@ -286,8 +325,43 @@ describe('sending', () => {
         call('set_push', { ...p.devon, p_address: { ...address('x'), endpoint } }),
         endpoint,
       ).rejects.toThrow();
-    for (const sql of ['select public.take_notices()', "select public.drop_push('{}')"])
+    for (const sql of [
+      'select public.take_notices()',
+      "select public.drop_push('{}')",
+      "select public.return_notices('[]')",
+    ])
       expect(await errorOf(`set role anon; ${sql}`), sql).toBe('42501');
     await pool.query('reset role');
   });
+});
+
+it('refuses a spare key to a phone whose banker key is replaced at the same moment', async () => {
+  const p = await partner();
+  const { spareKey } = await call<{ spareKey: string }>('make_spare_key', {
+    ...p.banker,
+    p_id: randomUUID(),
+  });
+  const client = await pool.connect();
+  try {
+    // The key is being replaced while the old phone asks for another spare.
+    await client.query('begin');
+    await client.query('select public.use_spare_key($1, $2, $3, $4)', [
+      randomUUID(),
+      p.partnerCode,
+      randomUUID(),
+      spareKey,
+    ]);
+    const asking = call('make_spare_key', { ...p.banker, p_id: randomUUID() }).then(
+      (answer) => JSON.stringify(answer),
+      String,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await client.query('commit');
+    expect(await asking).toContain('CODE_RESET');
+  } finally {
+    client.release();
+  }
+  expect(await value('select count(*) from app.spare_keys where partner_id = $1', [p.id])).toBe(
+    '0',
+  );
 });

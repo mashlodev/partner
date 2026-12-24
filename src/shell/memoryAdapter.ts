@@ -67,7 +67,7 @@ const TRIES = 3;
 const PAUSE_MS = 10 * 60_000;
 /** Requests for a new banker key end by themselves, and few can be open at once. */
 const KEY_REQUEST_MS = 3 * 24 * 60 * 60_000;
-const KEY_REQUESTS = 3;
+const KEY_REQUESTS = 5;
 /** One person must never be able to take over a partner alone. */
 const FEWEST_APPROVALS = 2;
 
@@ -221,7 +221,7 @@ export function createMemoryAdapter(
 
   function note(record: PartnerRecord, type: KeyChange, by: Actor): void {
     const entry = {
-      id: makeBankerKey(nextByte),
+      id: unlinkedId(),
       at: now(),
       by,
       type,
@@ -446,6 +446,7 @@ export function createMemoryAdapter(
             record.oldKeys = [...(record.oldKeys ?? []), record.spareKey];
           record.spareKey = spareKey;
           record.newKeys = { ...record.newKeys, [sentBy(id)]: spareKey };
+          note(record, 'make-spare-key', viewer);
           changed();
         }
         return { spareKey, board: boardOf(credential.partnerCode, record, viewer) };
@@ -466,13 +467,17 @@ export function createMemoryAdapter(
       answer(() => {
         const record = find(partnerCode);
         if (!record) return notFound();
-        const open = openRequests(record);
+        let open = openRequests(record);
         const earlier = open.find((r) => r.askedBy === sentBy(id));
         if (earlier) return progressOf(record, earlier);
         if (mayApprove(record).length < FEWEST_APPROVALS)
           return refuse({ code: 'TOO_FEW_MEMBERS', field: 'partnerCode' });
-        if (open.length >= KEY_REQUESTS)
-          return refuse({ code: 'TOO_MANY_KEY_REQUESTS', field: 'partnerCode' });
+        if (open.length >= KEY_REQUESTS) {
+          // Strangers can't use up the places: the oldest that nobody has approved makes way.
+          const oldest = open.find((r) => approvals(record, r) === 0);
+          if (!oldest) return refuse({ code: 'TOO_MANY_KEY_REQUESTS', field: 'partnerCode' });
+          open = open.filter((r) => r !== oldest);
+        }
         const number = unused(
           () => String(((nextByte() << 8) | nextByte()) % 10_000).padStart(4, '0'),
           (n) => open.some((r) => r.number === n),

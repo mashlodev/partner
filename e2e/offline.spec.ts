@@ -14,6 +14,11 @@ test('Offline · the app opens again with no connection', async ({ page, context
     (await (await caches.open('partner-app-1')).keys()).map((r) => new URL(r.url).pathname),
   );
   expect(kept.some((path) => /index-.*\.js$/.test(path))).toBe(true);
+  // Opening an icon by itself doesn't replace the kept app.
+  const home = page.url();
+  await page.goto('./icon-192.png');
+  await page.goto(home);
+  await h1(page, 'Good evening');
   await context.setOffline(true);
   await page.reload();
   await h1(page, 'Good evening');

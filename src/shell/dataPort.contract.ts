@@ -350,6 +350,7 @@ export function dataPortContract(name: string, start: () => Harness): void {
         const { spareKey, board } = await ok(marcia.makeSpareKey(banker, making));
         expect(spareKey).toMatch(/^[A-Z2-9]{12}$/);
         expect(board.hasSpareKey).toBe(true);
+        expect(board.partner.log.at(-1)?.type).toBe('make-spare-key');
         expect((await ok(marcia.makeSpareKey(banker, making))).spareKey).toBe(spareKey);
         // It opens nothing by itself, and isn't a wrong guess.
         for (let i = 0; i < 4; i++)
@@ -455,15 +456,22 @@ export function dataPortContract(name: string, start: () => Harness): void {
         );
       });
 
-      it('allows three requests at a time, and each ends after three days', async () => {
+      it('can’t be blocked by strangers asking, and each request ends after three days', async () => {
         await ok(devon.getBoard(asDevon()));
-        await member('kemar');
-        for (let i = 0; i < 3; i++) await ok(lost().askForKey(id(), partnerCode));
-        expect((await refused(lost().askForKey(id(), partnerCode))).code).toBe(
-          'TOO_MANY_KEY_REQUESTS',
-        );
+        const kemar = await member('kemar');
+        const asking = Array.from({ length: 6 }, id);
+        const ask = (i: number) => lost().askForKey(asking[i] ?? '', partnerCode);
+        const progress = (i: number) => lost().collectKey(asking[i] ?? '', partnerCode);
+        const { number } = await ok(ask(0));
+        await ok(kemar.approve(number));
+        for (let i = 1; i < 5; i++) await ok(ask(i));
+        // The sixth takes the place of the oldest that nobody approved, not of the first.
+        server.wait(61);
+        await ok(ask(5));
+        expect(await ok(progress(0))).toMatchObject({ number, approvals: 1 });
+        expect((await refused(progress(1))).code).toBe('KEY_REQUEST_NOT_FOUND');
         server.wait(3 * 24 * 60);
-        await ok(lost().askForKey(id(), partnerCode));
+        expect((await refused(progress(5))).code).toBe('KEY_REQUEST_NOT_FOUND');
       });
     });
 

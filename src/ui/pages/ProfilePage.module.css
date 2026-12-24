@@ -11,6 +11,14 @@
   min-width: 0;
 }
 
+/* The choices stay together, so on a narrow phone they all move under the name. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  /* Lines the first word up with the name above it. */
+  margin-inline-start: -0.625rem;
+}
+
 .name,
 .meta {
   margin: 0;

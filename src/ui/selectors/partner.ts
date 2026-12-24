@@ -1,3 +1,4 @@
+import { canDeleteName, isFormerName } from '../../core/detailEvents';
 import { currentPeriod, daysBetween, periodDates } from '../../core/dates';
 import {
   dueMinor,
@@ -436,3 +437,9 @@ export function payoutView(board: Board, today: PlainDate): PayoutView {
     isTopUp: paidOut(period) > 0,
   };
 }
+
+/** What can be deleted about someone now: their name has to stay while others depend on it. */
+export const deletionOf = (partner: Partner, member: Member) => ({
+  isNameDeleted: isFormerName(member.name),
+  canDeleteName: canDeleteName(partner, member),
+});

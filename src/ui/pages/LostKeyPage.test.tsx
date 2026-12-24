@@ -49,3 +49,30 @@ it('opens the banker view on the new phone once enough members approve', async (
   expect(saved?.bankerKey).toBe(data.partners[partnerCode]?.bankerKey);
   expect(device.read('asking')).toBeNull();
 }, 15_000);
+
+it('keeps a request through a pause for too many tries', async () => {
+  const clock = createClock(DEMO_START);
+  const partnerCode = 'OFC4M8T';
+  const device = createDevice(localStorage, () => 'phone');
+  device.write('asking', { id: 'asked', partnerCode });
+  const real = createMemoryAdapter(demoServer(), {
+    deviceId: 'phone',
+    now: clock.now,
+    nextByte: () => 7,
+  });
+  const collectKey: DataPort['collectKey'] = () =>
+    Promise.resolve({ error: { code: 'TOO_MANY_TRIES', field: 'partnerCode' } });
+  window.location.hash = '#/lost-key';
+  render(
+    <ServicesProvider
+      services={{ port: { ...real, collectKey }, device, clock, newId: () => 'new' }}
+    >
+      <HashRouter>
+        <App />
+      </HashRouter>
+    </ServicesProvider>,
+  );
+  expect(await screen.findByText('We can’t check for approvals yet')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Start again' })).toBeNull();
+  expect(device.read('asking')).toEqual({ id: 'asked', partnerCode });
+});

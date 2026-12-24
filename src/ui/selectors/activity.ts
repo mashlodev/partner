@@ -142,6 +142,8 @@ function describe(board: Board, entry: LogEntry): Words {
       return change(`${by} paused the partner`, 'alert', 'late');
     case 'resume':
       return change(`${by} started the partner again`, 'check', 'paid');
+    case 'make-spare-key':
+      return change(`${by} made a spare banker key`, 'key');
     case 'approve-banker-key':
       return change(`${by} agreed to a new banker key`, 'key', 'accent');
     case 'stop-banker-key':

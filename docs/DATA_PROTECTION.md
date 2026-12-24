@@ -38,19 +38,20 @@ No bank details, cards or ID are asked for. There are no adverts, trackers or an
 Data may leave Jamaica only if the other country protects it adequately, or in one of the cases in section 31(4). This app relies on the first of those cases, the person's consent:
 
 - People who join in the app are told that their details are stored in the United States, and their acceptance is saved with the date.
-- Members the banker adds haven't agreed in the app. The banker is told to ask them first. This is the weakest point, so raise it with the Commissioner's office.
+- Members the banker adds agree the first time they open the partner, and that is saved too. Until then, and for anyone who never uses the app, there is only the banker's word: the app tells the banker to ask them first. This is the weakest point, so raise it with the Commissioner's office.
 
 ## How long it is kept
 
 | Data | Kept |
 |---|---|
-| Partner records | Until someone asks for deletion. Nothing is deleted automatically. |
+| Partner records | Until someone asks for deletion. They aren't deleted automatically. |
 | Phone number | Until the person or the banker deletes it, at any time |
 | Name | Until it is deleted after the partner ends or the person is replaced. It becomes "Former member" and a number. |
 | Payments and the change log | Kept after a name is deleted, because the other members' records depend on them |
 | Counts of wrong codes | About an hour |
+| Requests to join that weren't approved | Until the partner starts |
 | Requests for a new banker key | They stop working after 3 days |
-| Reminder address | Until reminders are turned off, the code is reset or the name is deleted |
+| Reminder address | Until reminders are turned off, the code or key is replaced, the name is deleted, or the phone's address stops working |
 
 A name typed into a reason isn't removed by "Delete my name". Database backups, where the plan has them, keep deleted details until they expire.
 

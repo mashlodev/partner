@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { formatPartnerCode } from '../../core/codes';
 import type { SavedPartner } from '../../shell/device';
-import { useBoards, useSavedPartners, useServices } from '../../shell/services';
+import { useBoards, useSavedPartners, useServices, useWaitingThrows } from '../../shell/services';
 import { links } from '../../shell/links';
-import { usePush } from '../../shell/usePush';
+import { useForgetPush } from '../../shell/usePush';
 import { Button, ButtonLink, Card } from '../atoms';
-import { Hint, ListRow } from '../molecules';
+import { plural } from '../format';
+import { Hint, ListRow, Notice } from '../molecules';
 import { Sheet } from '../organisms';
 import { viewerOf } from '../selectors/partner';
 import { Screen } from '../templates/Screen';
@@ -33,7 +34,8 @@ export function ProfilePage() {
     const result = results[i];
     return result?.state === 'ready' ? viewerOf(result.board)?.id : undefined;
   };
-  const { forget } = usePush();
+  const forget = useForgetPush();
+  const unsent = useWaitingThrows(removing?.partnerCode ?? '').length;
   const removingName = removing ? nameOf(saved.indexOf(removing), removing) : '';
 
   return (
@@ -55,40 +57,42 @@ export function ProfilePage() {
                       .join(', ')}
                   </p>
                 </div>
-                {partner.bankerKey !== undefined && partner.memberCode !== undefined && (
+                <div className={styles.actions}>
+                  {partner.bankerKey !== undefined && partner.memberCode !== undefined && (
+                    <Button
+                      variant="link"
+                      size="small"
+                      onClick={() => {
+                        device.savePartner({
+                          ...partner,
+                          role: partner.role === 'banker' ? 'member' : 'banker',
+                        });
+                      }}
+                    >
+                      Switch to {partner.role === 'banker' ? 'member' : 'banker'}
+                    </Button>
+                  )}
+                  {meIn(i) !== undefined && (
+                    <ButtonLink
+                      variant="link"
+                      size="small"
+                      aria-label={`My details in ${nameOf(i, partner)}`}
+                      href={links.details(partner.partnerCode, meIn(i) ?? '')}
+                    >
+                      My details
+                    </ButtonLink>
+                  )}
                   <Button
                     variant="link"
                     size="small"
+                    aria-label={`Remove ${nameOf(i, partner)} from this phone`}
                     onClick={() => {
-                      device.savePartner({
-                        ...partner,
-                        role: partner.role === 'banker' ? 'member' : 'banker',
-                      });
+                      setRemoving(partner);
                     }}
                   >
-                    Switch to {partner.role === 'banker' ? 'member' : 'banker'}
+                    Remove
                   </Button>
-                )}
-                {meIn(i) !== undefined && (
-                  <ButtonLink
-                    variant="link"
-                    size="small"
-                    aria-label={`My details in ${nameOf(i, partner)}`}
-                    href={links.details(partner.partnerCode, meIn(i) ?? '')}
-                  >
-                    My details
-                  </ButtonLink>
-                )}
-                <Button
-                  variant="link"
-                  size="small"
-                  aria-label={`Remove ${nameOf(i, partner)} from this phone`}
-                  onClick={() => {
-                    setRemoving(partner);
-                  }}
-                >
-                  Remove
-                </Button>
+                </div>
               </div>
             ))}
           </Card>
@@ -135,6 +139,12 @@ export function ProfilePage() {
             setRemoving(null);
           }}
         >
+          {unsent > 0 && (
+            <Notice title={`${plural(unsent, 'throw')} not sent yet`}>
+              Saved on this phone with no connection. Removing the partner deletes{' '}
+              {unsent === 1 ? 'it' : 'them'}.
+            </Notice>
+          )}
           <Button
             onClick={() => {
               forget(removing);

@@ -35,11 +35,24 @@ export interface Device {
   /** The last board opened, to show without a connection. */
   readonly keptBoard: (partner: SavedPartner) => KeptBoard | null;
   readonly keepBoard: (partner: SavedPartner, board: Board | null, at: number) => void;
+  /** Whether this partner is still saved here with the same codes. */
+  readonly isCurrent: (partner: SavedPartner) => boolean;
   readonly waiting: () => readonly WaitingThrow[];
-  readonly setWaiting: (list: readonly WaitingThrow[]) => void;
+  /** Changes the list as it is now, including what another tab did, and returns the new one. */
+  readonly changeWaiting: (
+    change: (list: readonly WaitingThrow[]) => readonly WaitingThrow[],
+  ) => readonly WaitingThrow[];
   readonly subscribe: (listener: () => void) => () => void;
   readonly read: (name: string) => unknown;
   readonly write: (name: string, value: unknown) => void;
+}
+
+/** Every way this phone can open the partner, so it hears about both the member and the banker. */
+export function credentialsOf({ partnerCode, memberCode, bankerKey }: SavedPartner): Credential[] {
+  return [
+    ...(memberCode === undefined ? [] : [{ partnerCode, memberCode }]),
+    ...(bankerKey === undefined ? [] : [{ partnerCode, bankerKey }]),
+  ];
 }
 
 export function credentialOf(saved: SavedPartner): Credential | null {
@@ -69,8 +82,13 @@ const isKeptBoard = (value: unknown): value is KeptBoard =>
 const boardName = ({ partnerCode, role }: Pick<SavedPartner, 'partnerCode' | 'role'>) =>
   `board.${partnerCode}.${role}`;
 
+/** Where usePush notes that the server has this phone's reminder address for a partner. */
+export const pushedName = (partnerCode: string) => `pushed.${partnerCode}`;
+
 export function createDevice(storage: Storage | null, newId: () => string): Device {
   const kept = new Map<string, unknown>();
+  /** What storage couldn't take, so its copy there is missing or old. */
+  const blocked = new Set<string>();
   const listeners = new Set<() => void>();
 
   function read(name: string): unknown {
@@ -88,6 +106,15 @@ export function createDevice(storage: Storage | null, newId: () => string): Devi
       storage?.setItem(`partner.${name}`, JSON.stringify(value));
     } catch {
       // Storage is blocked or full. The copy above still serves this visit.
+      blocked.add(name);
+    }
+  }
+  function erase(name: string): void {
+    kept.delete(name);
+    try {
+      storage?.removeItem(`partner.${name}`);
+    } catch {
+      // Storage is blocked, so nothing was kept there.
     }
   }
 
@@ -96,8 +123,13 @@ export function createDevice(storage: Storage | null, newId: () => string): Devi
   if (id !== before) write('device', id);
 
   const stored = read('saved');
-  const storedThrows = read('waiting');
-  let waiting = Array.isArray(storedThrows) ? (storedThrows as readonly WaitingThrow[]) : [];
+  function readWaiting(): readonly WaitingThrow[] {
+    // Another tab may have changed it, so the copy kept here isn't trusted.
+    if (!blocked.has('waiting')) kept.delete('waiting');
+    const list = read('waiting');
+    return Array.isArray(list) ? (list as readonly WaitingThrow[]) : [];
+  }
+  let waiting = readWaiting();
   let partners: readonly SavedPartner[] = Array.isArray(stored)
     ? stored.filter(isSavedPartner)
     : [];
@@ -109,23 +141,26 @@ export function createDevice(storage: Storage | null, newId: () => string): Devi
     write('saved', next);
     tell();
   }
-  function setWaiting(next: readonly WaitingThrow[]): void {
-    waiting = next;
-    write('waiting', next);
+  function changeWaiting(
+    change: (list: readonly WaitingThrow[]) => readonly WaitingThrow[],
+  ): readonly WaitingThrow[] {
+    waiting = change(readWaiting());
+    write('waiting', waiting);
     tell();
+    return waiting;
   }
   /** The board may show one person's details, so it goes when the person or the code does. */
   function forgetBoards(partnerCode: string): void {
-    for (const role of ['member', 'banker'] as const) {
-      const name = boardName({ partnerCode, role });
-      kept.delete(name);
-      try {
-        storage?.removeItem(`partner.${name}`);
-      } catch {
-        // Storage is blocked, so nothing was kept there.
-      }
-    }
+    for (const role of ['member', 'banker'] as const) erase(boardName({ partnerCode, role }));
   }
+  /** False once the partner is removed or its code changes, while an answer is still on its way. */
+  const isCurrent = (partner: SavedPartner) =>
+    partners.some(
+      (p) =>
+        p.partnerCode === partner.partnerCode &&
+        p.memberCode === partner.memberCode &&
+        p.bankerKey === partner.bankerKey,
+    );
 
   return {
     id,
@@ -135,14 +170,17 @@ export function createDevice(storage: Storage | null, newId: () => string): Devi
     savePartner: (partner) => {
       const old = partners.find((p) => p.partnerCode === partner.partnerCode);
       const merged = { ...old, ...partner };
-      if (old && (old.memberCode !== merged.memberCode || old.bankerKey !== merged.bankerKey))
+      if (old && (old.memberCode !== merged.memberCode || old.bankerKey !== merged.bankerKey)) {
         forgetBoards(partner.partnerCode);
+        erase(pushedName(partner.partnerCode));
+      }
       update(old ? partners.map((p) => (p === old ? merged : p)) : [...partners, merged]);
     },
     removePartner: (partnerCode) => {
       forgetBoards(partnerCode);
+      erase(pushedName(partnerCode));
       if (waiting.some((t) => t.partnerCode === partnerCode))
-        setWaiting(waiting.filter((t) => t.partnerCode !== partnerCode));
+        changeWaiting((list) => list.filter((t) => t.partnerCode !== partnerCode));
       update(partners.filter((p) => p.partnerCode !== partnerCode));
     },
     keptBoard: (partner) => {
@@ -150,11 +188,13 @@ export function createDevice(storage: Storage | null, newId: () => string): Devi
       return isKeptBoard(value) ? value : null;
     },
     keepBoard: (partner, board, at) => {
-      if (board) write(boardName(partner), { board, at });
-      else forgetBoards(partner.partnerCode);
+      if (board) {
+        if (isCurrent(partner)) write(boardName(partner), { board, at });
+      } else forgetBoards(partner.partnerCode);
     },
+    isCurrent,
     waiting: () => waiting,
-    setWaiting,
+    changeWaiting,
     subscribe: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);

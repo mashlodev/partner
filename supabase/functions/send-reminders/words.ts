@@ -1,5 +1,7 @@
 /** One thing to tell one phone, as take_notices in the database returns it. */
 export interface Notice {
+  /** What marks it as sent to this phone. */
+  readonly key: string;
   readonly kind: string;
   readonly partnerCode: string;
   readonly partner: string;

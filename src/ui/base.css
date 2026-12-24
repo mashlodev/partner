@@ -25,6 +25,12 @@ select {
   color: inherit;
 }
 
+/* Links in a sentence. Anything with its own style overrides this. */
+:where(a) {
+  color: var(--accent-text);
+  text-underline-offset: 0.15em;
+}
+
 :focus-visible {
   outline: 2px solid var(--ink-primary);
   outline-offset: 2px;

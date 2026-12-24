@@ -120,7 +120,8 @@ export type Actor =
   | { readonly role: 'guest' };
 
 /** Changes to the banker key. They are logged, but the rules about money never see them. */
-export type KeyChange = 'approve-banker-key' | 'stop-banker-key' | 'new-banker-key';
+export type KeyChange =
+  'make-spare-key' | 'approve-banker-key' | 'stop-banker-key' | 'new-banker-key';
 
 /** Visible to every member, so it never holds phone numbers or codes. */
 export interface LogEntry {

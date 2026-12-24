@@ -3,6 +3,7 @@ import { run } from './run';
 import { type Notice, wordsFor } from './words';
 
 const notice = (n: number, change: Partial<Notice> = {}): Notice => ({
+  key: `throw-today:4:devon#${String(n)}`,
   kind: 'throw-today',
   partnerCode: 'OFC4M8T',
   partner: 'Office Partner',
@@ -55,6 +56,10 @@ describe('sending', () => {
     const call = database([notice(1), notice(2), notice(3)]);
     expect(await run({ call, send, pause })).toEqual({ sent: 1, failed: 2, gone: 0 });
     expect(send).toHaveBeenCalledTimes(6);
+    // Only the one that couldn't be reached goes back for the next run.
+    expect(call).toHaveBeenLastCalledWith('return_notices', {
+      p_notices: [{ partnerCode: 'OFC4M8T', key: 'throw-today:4:devon#2' }],
+    });
   });
 
   it('forgets phones that turned reminders off', async () => {

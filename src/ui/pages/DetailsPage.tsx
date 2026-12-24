@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useParams } from 'react-router';
-import { canDeleteName, isFormerName } from '../../core/detailEvents';
 import { findMember } from '../../core/ledger';
 import { links } from '../../shell/links';
 import { Button, Card } from '../atoms';
@@ -8,7 +7,7 @@ import { errorText } from '../copy/errors';
 import { firstName } from '../format';
 import { Hint, KVRow, Notice } from '../molecules';
 import { Sheet } from '../organisms';
-import { viewerOf } from '../selectors/partner';
+import { deletionOf, viewerOf } from '../selectors/partner';
 import { type PartnerContext, MessageScreen, PartnerScreen } from '../templates/PartnerScreen';
 import { Screen } from '../templates/Screen';
 import { Section, TopBar } from '../templates/TopBar';
@@ -37,8 +36,7 @@ function Details({ board, code, sender }: PartnerContext) {
   const first = firstName(member.name);
   const whose = isMe ? 'your' : `${first}’s`;
   const title = isMe ? 'My details' : `${first}’s details`;
-  const isDeleted = isFormerName(member.name);
-  const isOver = canDeleteName(partner, member);
+  const { isNameDeleted, canDeleteName } = deletionOf(partner, member);
   const ask = (what: Asking) => () => {
     clearError();
     setAsking(what);
@@ -56,7 +54,7 @@ function Details({ board, code, sender }: PartnerContext) {
           <dl style={{ margin: 0 }}>
             <KVRow
               label="Name"
-              value={isDeleted ? `Deleted. Shows as ${member.name}` : member.name}
+              value={isNameDeleted ? `Deleted. Shows as ${member.name}` : member.name}
             />
             <KVRow label="Phone number" value={member.phone ?? 'None saved'} />
           </dl>
@@ -67,8 +65,8 @@ function Details({ board, code, sender }: PartnerContext) {
           Delete {whose} phone number
         </Button>
       )}
-      {!isDeleted &&
-        (isOver ? (
+      {!isNameDeleted &&
+        (canDeleteName ? (
           <Button variant="secondary" onClick={ask('delete-name')}>
             Delete {whose} name{member.phone !== undefined && ' and phone number'}
           </Button>

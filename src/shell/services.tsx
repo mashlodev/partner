@@ -8,6 +8,7 @@ import {
 import {
   type ReactNode,
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -15,6 +16,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { apply } from '../core/reducer';
 import type { EventBody, Instant } from '../core/types';
 import { type Clock, createClock } from './clock';
 import type { Board, Credential, DataPort, PortError, PortFailure, Result, Sent } from './dataPort';
@@ -253,7 +255,7 @@ export function useWaitingThrows(partnerCode: string): readonly WaitingThrow[] {
 /** Sends waiting throws when the connection returns. One that is refused stays, with the reason. */
 export function useSendWaiting(): void {
   const { port, device } = useServices();
-  const client = useQueryClient();
+  const showBoard = useShowBoard();
   const all = useSyncExternalStore(device.subscribe, device.waiting);
   const isEmpty = !all.some((t) => !t.error);
 
@@ -266,23 +268,25 @@ export function useSendWaiting(): void {
       try {
         for (const item of device.waiting().filter((t) => !t.error)) {
           const { id, partnerCode, role, event } = item;
+          // It may have been cancelled, here or in another tab, since this started.
+          if (!device.changeWaiting((list) => list).some((t) => t.id === id)) continue;
           const partner = device.saved().find((p) => p.partnerCode === partnerCode);
           const saved = partner && { ...partner, role };
           const credential = saved && credentialOf(saved);
           if (!saved || !credential) continue;
-          const sent = await port.send(credential, id, event);
+          // Tried again later. One that fails doesn't hold up the rest.
+          const sent = await port.send(credential, id, event).catch(() => null);
+          if (!sent) continue;
           const isRefused = 'error' in sent;
           // Waiting for the pause to end is better than giving up on it.
           if (isRefused && sent.error.code === 'TOO_MANY_TRIES') return;
-          device.setWaiting(
-            device
-              .waiting()
-              .flatMap((t) => (t.id !== id ? [t] : isRefused ? [{ ...t, error: sent.error }] : [])),
+          device.changeWaiting((list) =>
+            list.flatMap((t) =>
+              t.id !== id ? [t] : isRefused ? [{ ...t, error: sent.error }] : [],
+            ),
           );
-          if (!isRefused) client.setQueryData(boardKey(saved), sent.board);
+          if (!isRefused) showBoard(saved, sent.board);
         }
-      } catch {
-        // Still no connection. They stay on the phone.
       } finally {
         isSending = false;
       }
@@ -295,7 +299,21 @@ export function useSendWaiting(): void {
       clearInterval(timer);
       window.removeEventListener('online', now);
     };
-  }, [client, device, isEmpty, port]);
+  }, [device, isEmpty, port, showBoard]);
+}
+
+/** Puts a partner's latest board on screen, and keeps it for when there is no connection. */
+function useShowBoard() {
+  const { device } = useServices();
+  const client = useQueryClient();
+  return useCallback(
+    (saved: SavedPartner, board: Board) => {
+      if (!device.isCurrent(saved)) return;
+      client.setQueryData(boardKey(saved), board);
+      device.keepBoard(saved, board, Date.now());
+    },
+    [client, device],
+  );
 }
 
 export interface Sender {
@@ -314,9 +332,9 @@ export interface Sender {
 
 /** Sends events for one partner and puts the answer straight on screen. */
 export function useSender(partnerCode: string): Sender {
-  const { port, device, newId: makeId } = useServices();
+  const { port, device, clock, newId: makeId } = useServices();
   const saved = useSavedPartners().find((p) => p.partnerCode === partnerCode);
-  const client = useQueryClient();
+  const showBoard = useShowBoard();
   const { run, busy, error, setError } = useRequest();
   /** Kept until the event gets through, so pressing the button again can't record it twice. */
   const attempt = useRef<{ readonly body: string; readonly id: string } | null>(null);
@@ -332,8 +350,7 @@ export function useSender(partnerCode: string): Sender {
     const sent = await run(() => request(credential, id));
     if (sent) {
       attempt.current = null;
-      client.setQueryData(boardKey(saved), sent.board);
-      device.keepBoard(saved, sent.board, Date.now());
+      showBoard(saved, sent.board);
     }
     return sent;
   }
@@ -346,15 +363,17 @@ export function useSender(partnerCode: string): Sender {
       try {
         return await port.send(credential, id, event);
       } catch {
+        // Checked against the last board, so a mistake is caught now and not days later.
+        const board = device.keptBoard(saved)?.board;
+        const checked =
+          board && apply(board.partner, { ...event, id, by: board.viewer }, clock.now());
+        if (checked && 'error' in checked) return checked;
         const { role } = saved;
-        device.setWaiting([...device.waiting(), { id, partnerCode, role, event }]);
+        device.changeWaiting((list) => [...list, { id, partnerCode, role, event }]);
         return { kept: true };
       }
     });
-    if (sent && 'board' in sent) {
-      client.setQueryData(boardKey(saved), sent.board);
-      device.keepBoard(saved, sent.board, Date.now());
-    }
+    if (sent && 'board' in sent) showBoard(saved, sent.board);
     return sent;
   }
 

@@ -52,7 +52,11 @@ function AcceptTerms({ board, sender }: PartnerContext) {
       >
         Accept the terms
       </Button>
-      <Hint>Your acceptance is saved with the date, and the banker can see it.</Hint>
+      <Hint>
+        This also agrees to the <a href={links.privacy}>privacy notice</a> and your details being
+        stored in the United States. Your acceptance is saved with the date, and the banker can see
+        it.
+      </Hint>
     </Section>
   );
 }

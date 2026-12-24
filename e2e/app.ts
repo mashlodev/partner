@@ -10,6 +10,8 @@ export const test = base.extend<{ problems: string[]; server: undefined }>({
     async ({ page }, use) => {
       if (SERVER) await sampleServer(page);
       await use(undefined);
+      // A board may still be on its way when the test ends.
+      if (SERVER) await page.unrouteAll({ behavior: 'ignoreErrors' });
     },
     { auto: true },
   ],

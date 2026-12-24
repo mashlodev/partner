@@ -1,6 +1,7 @@
 import { useServices } from '../../shell/services';
 import { usePush } from '../../shell/usePush';
 import { Card, Toggle } from '../atoms';
+import { REMINDER_PROBLEMS } from '../copy/errors';
 import { Hint, Notice } from '../molecules';
 import { Section } from '../templates/TopBar';
 import styles from './ProfilePage.module.css';
@@ -41,13 +42,11 @@ export function Reminders() {
         )}
       </Card>
       {problem && (
-        <Notice title="Reminders didn’t change">
-          {problem === 'refused'
-            ? 'Your phone needs your permission to show them. Try again and choose Allow.'
-            : 'We couldn’t connect. Check your internet, then try again.'}
-        </Notice>
+        <Notice title={REMINDER_PROBLEMS[problem][0]}>{REMINDER_PROBLEMS[problem][1]}</Notice>
       )}
-      <Hint>They show the partner’s name and the amount, even on a locked screen.</Hint>
+      {state === 'ready' && (
+        <Hint>They show the partner’s name and the amount, even on a locked screen.</Hint>
+      )}
     </Section>
   );
 }

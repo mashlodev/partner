@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { formatPartnerCode, parsePartnerCode } from '../../core/codes';
+import type { PortFailure } from '../../shell/dataPort';
 import { links } from '../../shell/links';
 import { useRequest, useServices } from '../../shell/services';
 import { Button, Card, CodeInput } from '../atoms';
@@ -20,6 +21,10 @@ interface Asking {
 const isAsking = (value: unknown): value is Asking =>
   typeof value === 'object' && value !== null && 'id' in value && 'partnerCode' in value;
 
+/** A pause for too many tries passes, and the request and its approvals are still there. */
+const hasEnded = (answer: object) =>
+  'error' in answer && (answer as PortFailure).error.code !== 'TOO_MANY_TRIES';
+
 /** Waits for the members, then opens the banker view. Closing the app in between is fine. */
 function Waiting({ asking, onStop }: { readonly asking: Asking; readonly onStop: () => void }) {
   const { port, device } = useServices();
@@ -31,7 +36,7 @@ function Waiting({ asking, onStop }: { readonly asking: Asking; readonly onStop:
     retry: false,
     refetchInterval: (query) => {
       const last = query.state.data;
-      return last && ('bankerKey' in last || 'error' in last) ? false : 10_000;
+      return last && ('bankerKey' in last || hasEnded(last)) ? false : 10_000;
     },
   });
   const bankerKey = data && 'bankerKey' in data ? data.bankerKey : undefined;
@@ -48,7 +53,7 @@ function Waiting({ asking, onStop }: { readonly asking: Asking; readonly onStop:
     <Screen
       title="Waiting for your members"
       footer={
-        problem ? (
+        data && hasEnded(data) ? (
           <Button onClick={onStop}>Start again</Button>
         ) : (
           <Button variant="secondary" onClick={onStop}>
@@ -62,7 +67,17 @@ function Waiting({ asking, onStop }: { readonly asking: Asking; readonly onStop:
         title="Waiting for your members"
         text={`Partner ${formatPartnerCode(partnerCode)}`}
       />
-      {problem && <Notice title="You can’t get a key this way now">{errorText(problem)}</Notice>}
+      {problem && (
+        <Notice
+          title={
+            problem.code === 'TOO_MANY_TRIES'
+              ? 'We can’t check for approvals yet'
+              : 'You can’t get a key this way now'
+          }
+        >
+          {errorText(problem)}
+        </Notice>
+      )}
       {!problem && error && (
         <Notice title="We couldn’t connect">
           We’ll keep trying.{' '}
