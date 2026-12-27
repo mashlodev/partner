@@ -214,7 +214,18 @@ While a partner is **Active** or paused, the banker can still change:
 - The throw due day, draw day and grace days, from the next month. The current month and every month before it keep the days they had. Members are asked to accept the new days
 - A member's name and phone number, and turn "uses the app" on for someone who didn't have it
 
-Every change is in the audit log, without the phone number. The hand amount, number of hands, currency, fee, start date, draw-order method and past months can't change, because money has already moved under them. Swaps (BR-6) and replacements (BR-7) are the only ways to change who draws when.
+Every change is in the audit log, without the phone number. The hand amount, number of hands, currency, fee, start date, draw-order method and past months can't change, because money has already moved under them.
+
+**Draw order.** The banker can also change who draws when, for any month nobody has drawn yet. The members don't have to agree, so:
+
+- A reason is required, and the audit log shows everyone who moved, from which month to which, and why.
+- Each member who moved is asked to accept the terms again, with their new date shown.
+- Anyone who has drawn, in full or in part, stays where they are.
+- Slots locked for trusted members still only take trusted members.
+- With a first-draw fee the banker keeps the first slot. When the last drawer doesn't throw in their own month, the last slot can't change once that month has throws.
+- An open swap for a slot that moved is closed.
+
+Swaps (BR-6) and replacements (BR-7) still work as before.
 
 ---
 
@@ -262,7 +273,7 @@ Priority uses MoSCoW: **M**ust, **S**hould, **C**ould, **W**on't (this release).
 | FR-27 | Replace a defaulting member. No removal without a replacement once the partner has started (BR-7) | M |
 | FR-28 | Pause or resume a partner, with a reason | S |
 | FR-29 | Show arrears and the effect on each member's draw | M |
-| FR-29a | Banker edits the partner and its members' details after the start, within BR-10, and sees which month new days start before saving | M |
+| FR-29a | Banker edits the partner and its members' details after the start, within BR-10, sees which month new days start before saving, and can change the draw order of anyone who hasn't drawn | M |
 
 ### 6.4 Member experience
 | ID | Requirement | Pri |

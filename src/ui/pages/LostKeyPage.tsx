@@ -10,7 +10,7 @@ import { errorText } from '../copy/errors';
 import { plural } from '../format';
 import { Hint, Notice } from '../molecules';
 import { Hero, HeroText } from '../organisms';
-import { Screen } from '../templates/Screen';
+import { TaskScreen } from '../templates/SplitScreen';
 import { PageTitle, TopBar } from '../templates/TopBar';
 import styles from './LostKeyPage.module.css';
 
@@ -50,7 +50,7 @@ function Waiting({ asking, onStop }: { readonly asking: Asking; readonly onStop:
 
   const problem = data && 'error' in data ? data.error : null;
   return (
-    <Screen
+    <TaskScreen
       title="Waiting for your members"
       footer={
         data && hasEnded(data) ? (
@@ -108,7 +108,7 @@ function Waiting({ asking, onStop }: { readonly asking: Asking; readonly onStop:
           </Hint>
         </>
       )}
-    </Screen>
+    </TaskScreen>
   );
 }
 
@@ -151,7 +151,7 @@ export function LostKeyPage() {
 
   return (
     <form noValidate onSubmit={(event) => void submit(event)}>
-      <Screen
+      <TaskScreen
         title="Lost banker key"
         footer={
           <Button type="submit" busy={busy}>
@@ -192,7 +192,7 @@ export function LostKeyPage() {
           The old key stops working when you get a new one, and everyone sees it in the activity
           log.
         </Hint>
-      </Screen>
+      </TaskScreen>
     </form>
   );
 }

@@ -55,9 +55,11 @@ const Terms = ({ board, today }: Pick<PartnerContext, 'board' | 'today'>) => (
 function AcceptTerms({ board, today, sender }: PartnerContext) {
   const me = viewerOf(board);
   if (!me) return null;
+  const draw = myDraw(board.partner, me.id);
   return (
     <Section title="Do you accept these terms?">
       <Terms board={board} today={today} />
+      {draw && <Hint icon="calendar">Your draw is {formatDate(draw.drawDate, 'full')}.</Hint>}
       {sender.error && <Notice title="That wasn’t saved">{errorText(sender.error)}</Notice>}
       <Button
         busy={sender.busy}
@@ -345,6 +347,18 @@ export function PartnerDetail(context: PartnerContext) {
                 </ul>
               </section>
             </Card>
+            <Card>
+              <section aria-labelledby="terms" className={styles.panel}>
+                <h2 id="terms" className={styles.panelTitle}>
+                  Terms
+                </h2>
+                <dl style={{ margin: 0 }}>
+                  {termsRows(terms, today).map((row) => (
+                    <KVRow key={row.label} {...row} />
+                  ))}
+                </dl>
+              </section>
+            </Card>
           </div>
         )}
         <div className={styles.slots}>
@@ -407,7 +421,7 @@ export function PartnerDetail(context: PartnerContext) {
                 icon="pencil"
                 tone="sunken"
                 title="Edit partner"
-                meta="Name, due day, draw day and grace"
+                meta="Name, days and draw order"
                 href={links.edit(code)}
                 chevron
               />
@@ -437,7 +451,7 @@ export function PartnerDetail(context: PartnerContext) {
       {showing === 'terms' && (
         <Sheet
           title="Terms"
-          description={`Set by ${firstName(bankerOf(partner)?.name ?? 'the banker')}. The hand, the fee and the number of hands can’t change once the partner starts. Any change to the days shows in Activity.`}
+          description={`Set by ${firstName(bankerOf(partner)?.name ?? 'the banker')}. The hand, the fee and the number of hands can’t change once the partner starts. Any change to the days or the draw order shows in Activity.`}
           onClose={close}
         >
           <Terms board={board} today={today} />

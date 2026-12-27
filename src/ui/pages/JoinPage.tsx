@@ -87,6 +87,53 @@ export function JoinPage() {
     <form noValidate onSubmit={(event) => void submit(event)}>
       <Screen
         title={`Join ${terms.name}`}
+        aside={
+          <>
+            {' '}
+            <TextField
+              label="Your full name"
+              autoComplete="name"
+              value={name}
+              error={error?.field === 'name' ? errorText(error) : undefined}
+              onChange={(event) => {
+                setName(event.currentTarget.value);
+                setError(null);
+              }}
+            />
+            <TextField
+              label="Phone number"
+              hint={`Optional · only ${banker} sees it, and you can delete it later`}
+              icon="phone"
+              type="tel"
+              autoComplete="tel"
+              value={phone}
+              onChange={(event) => {
+                setPhone(event.currentTarget.value);
+              }}
+            />
+            <Card>
+              <Segmented
+                label="How many hands"
+                options={HAND_CHOICES}
+                value={hands}
+                onChange={setHands}
+              />
+            </Card>
+            {invite.months.length > 0 && (
+              <Card>
+                <Chips
+                  label={`Preferred draw month · ${banker} sets the final order`}
+                  options={[...invite.months, { value: 'any', label: 'Any' }]}
+                  value={month}
+                  onChange={setMonth}
+                />
+              </Card>
+            )}
+            {error && error.field !== 'name' && (
+              <Notice title="Your request wasn’t sent">{errorText(error)}</Notice>
+            )}
+          </>
+        }
         footer={
           <>
             <Button type="submit" busy={busy}>
@@ -118,48 +165,6 @@ export function JoinPage() {
             ))}
           </dl>
         </Card>
-        <TextField
-          label="Your full name"
-          autoComplete="name"
-          value={name}
-          error={error?.field === 'name' ? errorText(error) : undefined}
-          onChange={(event) => {
-            setName(event.currentTarget.value);
-            setError(null);
-          }}
-        />
-        <TextField
-          label="Phone number"
-          hint={`Optional · only ${banker} sees it, and you can delete it later`}
-          icon="phone"
-          type="tel"
-          autoComplete="tel"
-          value={phone}
-          onChange={(event) => {
-            setPhone(event.currentTarget.value);
-          }}
-        />
-        <Card>
-          <Segmented
-            label="How many hands"
-            options={HAND_CHOICES}
-            value={hands}
-            onChange={setHands}
-          />
-        </Card>
-        {invite.months.length > 0 && (
-          <Card>
-            <Chips
-              label={`Preferred draw month · ${banker} sets the final order`}
-              options={[...invite.months, { value: 'any', label: 'Any' }]}
-              value={month}
-              onChange={setMonth}
-            />
-          </Card>
-        )}
-        {error && error.field !== 'name' && (
-          <Notice title="Your request wasn’t sent">{errorText(error)}</Notice>
-        )}
         {issued && (
           <Sheet
             title={`${banker} has your request`}

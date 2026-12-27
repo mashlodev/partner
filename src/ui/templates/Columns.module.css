@@ -23,6 +23,6 @@
 
 @media (min-width: 80rem) {
   .withSide {
-    grid-template-columns: minmax(0, 1fr) 23.75rem;
+    grid-template-columns: minmax(0, 1fr) clamp(23.75rem, 26vw, 28rem);
   }
 }

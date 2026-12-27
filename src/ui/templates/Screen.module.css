@@ -35,6 +35,10 @@
   padding-top: 0.5rem;
 }
 
+.aside {
+  display: contents;
+}
+
 .main:not(:last-child) {
   padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
 }
@@ -68,6 +72,30 @@
 
   .footer {
     margin-top: 0;
+  }
+}
+
+@media (min-width: 64rem) {
+  .split {
+    max-width: none;
+  }
+
+  .split > .main {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .split .top {
+    grid-column: 1 / -1;
+  }
+
+  .aside {
+    position: sticky;
+    top: 1rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
   }
 }
 

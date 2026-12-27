@@ -69,9 +69,9 @@ function Arrange({ board, code, sender }: PartnerContext) {
     return (
       <MessageScreen
         title="Already started"
-        text="After the start, two members can swap draws if both agree."
-        href={links.board(code)}
-        action="Go to the board"
+        text="You can still change the draw order for anyone who hasn’t drawn, in Edit partner."
+        href={links.edit(code)}
+        action="Edit partner"
       />
     );
   const problem = order.refused ?? error;
@@ -92,8 +92,8 @@ function Arrange({ board, code, sender }: PartnerContext) {
             Save draw order
           </Button>
           <Hint>
-            Members see the order when the partner starts. After that, swaps need both members to
-            agree.
+            Members see the order when the partner starts. If you change it after that, everyone
+            sees who moved and why.
           </Hint>
         </>
       }

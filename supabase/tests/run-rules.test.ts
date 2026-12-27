@@ -5,7 +5,7 @@ import { anyGroup, anyStep, setup, toBody } from '../../src/core/sample/anyEvent
 import { anyFee } from '../../src/core/sample/arbitraries';
 import { BANKER, as } from '../../src/core/sample/officePartner';
 import type { Actor, EventBody } from '../../src/core/types';
-import { type Accepted, RUNS, SEEDS, create, expectAccepted, same } from './compare';
+import { type Accepted, RUNS, SEEDS, create, expectAccepted, refusals, same } from './compare';
 import { pool, value } from './database';
 
 afterAll(async () => {
@@ -83,6 +83,47 @@ it('closes a swap of the exempt last slot once that month has throws', async () 
   state = await same(made.id, state, as('m1'), agree, now, accepted);
   state = await same(made.id, state, BANKER, { type: 'approve-swap', swapId }, now, accepted);
   expect(state.swaps[0]?.status).toBe('open');
+});
+
+it('keeps the same slots where they are when the order changes', async () => {
+  // Random orders seldom meet a locked slot, a first-draw fee or a last month that has begun.
+  const { terms, events } = setup(['whole', 'whole', 'pair'], { kind: 'first-draw' }, true);
+  const made = await create(terms, 2);
+  if ('error' in made) throw new Error(made.error.code);
+  const banker = made.partner.members[0]!;
+  const created = createPartner(
+    terms,
+    { id: banker.id, name: 'Banker', halves: 2 },
+    banker.joinedAt,
+  );
+  if ('error' in created) throw new Error('only the core refused');
+  let state = created.state;
+  const send = async (event: EventBody, now = '2026-10-01T12:00:00.000Z') => {
+    const before = state;
+    state = await same(made.id, state, BANKER, event, now, accepted);
+    return state === before ? 'refused' : 'accepted';
+  };
+  for (const event of events.slice(0, -1)) await send(event);
+  await send({ type: 'trust-member', memberId: 'm1', reason: 'why' });
+  await send({ type: 'update-terms', terms: { ...terms, lockedSlots: 2 } });
+  expect(await send({ type: 'start' })).toBe('accepted');
+
+  const order = (order: readonly unknown[]) =>
+    send({ type: 'change-order', order: order as number[], reason: 'why' });
+  for (const bad of [[], [1, 2, 3], [1, 2, 3, 3], [1, 2, 3, 9], [1, 2, 3.5, 4], [1, 2, 'x', 4]])
+    expect(await order(bad), JSON.stringify(bad)).toBe('refused');
+  expect(await order([1, 2, 3, 4])).toBe('refused');
+  expect(await order([2, 1, 3, 4])).toBe('refused');
+  expect(refusals).toContain('BANKER_NOT_FIRST');
+  expect(await order([1, 3, 2, 4])).toBe('refused');
+  expect(refusals).toContain('SLOT_LOCKED');
+  expect(await order([1, 2, 4, 3])).toBe('accepted');
+
+  const throws = { type: 'record-throw', memberId: 'm1', period: 4, method: 'cash' } as const;
+  const late = '2027-01-05T12:00:00.000Z';
+  expect(await send({ ...throws, amountMinor: 2, paidOn: '2027-01-05' }, late)).toBe('accepted');
+  expect(await order([1, 2, 4, 3])).toBe('refused');
+  expect(refusals).toContain('LAST_SLOT_FIXED');
 });
 
 it('gives the same reason for refusals that random events never reach', async () => {
@@ -177,6 +218,7 @@ it('was tried with every kind of running event', () => {
     ...(['decline-swap', 'approve-swap', 'mark-default', 'replace-member', 'pause'] as const),
     'resume',
     'change-terms',
+    'change-order',
     'update-member',
     'delete-phone',
     'delete-name',

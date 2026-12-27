@@ -1,12 +1,12 @@
 .split {
   display: grid;
-  grid-template-columns: minmax(0, 37.5rem) minmax(30rem, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
 }
 
 .side {
   display: grid;
-  grid-template-columns: minmax(0, 30rem);
+  grid-template-columns: minmax(0, 34rem);
   gap: 1rem;
   align-content: center;
   justify-content: center;

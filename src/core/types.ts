@@ -139,6 +139,13 @@ export interface TermsChange {
   readonly to: string | number;
 }
 
+/** One member's hand that draws in another month now. */
+export interface SlotMove {
+  readonly memberId: string;
+  readonly from: number;
+  readonly to: number;
+}
+
 /** Visible to every member, so it never holds phone numbers or codes. */
 export interface LogEntry {
   readonly id: string;
@@ -152,6 +159,7 @@ export interface LogEntry {
   readonly reason?: string;
   readonly seed?: number;
   readonly changes?: readonly TermsChange[];
+  readonly moves?: readonly SlotMove[];
 }
 
 export interface Partner {
@@ -245,6 +253,12 @@ export type EventBody =
   | { readonly type: 'resume' }
   /** What can still change once money has moved. New days start next month. */
   | (MonthDays & { readonly type: 'change-terms'; readonly name: string })
+  /** The slot now at order[n - 1] becomes slot n. Slots that have drawn stay where they are. */
+  | {
+      readonly type: 'change-order';
+      readonly order: readonly number[];
+      readonly reason: string;
+    }
   /** hasApp can only be turned on: without the app, the banker answers for them. */
   | {
       readonly type: 'update-member';
@@ -280,6 +294,7 @@ export type ErrorCode =
   | 'HAND_INVALID'
   | 'HANDS_INVALID'
   | 'ID_TAKEN'
+  | 'LAST_SLOT_FIXED'
   | 'LOCKED_SLOTS_INVALID'
   | 'MEMBER_HAS_DRAWN'
   | 'MEMBER_NOT_FOUND'

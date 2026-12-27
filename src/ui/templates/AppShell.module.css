@@ -20,7 +20,7 @@
 
 @media (min-width: 48rem) {
   .shell {
-    max-width: 100rem;
+    max-width: 112.5rem;
     margin: 0 auto;
     padding: 1.5rem;
   }

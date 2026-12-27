@@ -100,6 +100,7 @@ const SCREENS = [
   '/p/OFC4M8T',
   '/p/OFC4M8T/board',
   '/p/OFC4M8T/pay',
+  '/p/OFC4M8T/edit',
   '/p/OFC4M8T/codes',
   '/p/OFC4M8T/activity',
 ];

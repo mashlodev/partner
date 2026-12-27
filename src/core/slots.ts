@@ -109,6 +109,37 @@ export function moveSlot(
   return problem === undefined ? { slots: moved } : fail('SLOT_LOCKED', slotField(problem));
 }
 
+/** Puts every slot in a new order at once: the slot now at order[n - 1] becomes slot n. */
+export function reorderSlots(slots: readonly Slot[], order: readonly number[]): SlotsResult {
+  const contents = contentsOf(slots);
+  const isWhole =
+    order.length === slots.length &&
+    new Set(order).size === order.length &&
+    order.every((position) => contents[position - 1]);
+  if (!isWhole) return fail('SLOT_NOT_FOUND', 'order');
+  return { slots: number(order.map((position) => contents[position - 1] ?? [])) };
+}
+
+/** Moves one entry of an order, shifting the ones between past any that are fixed. */
+export function moveInOrder(
+  order: readonly number[],
+  from: number,
+  to: number,
+  fixed: ReadonlySet<number>,
+): readonly number[] | null {
+  const free = order.map((_, i) => i + 1).filter((position) => !fixed.has(position));
+  const at = free.indexOf(from);
+  const goal = free.indexOf(to);
+  if (at < 0 || goal < 0 || at === goal) return null;
+  const moving = free.map((position) => order[position - 1] ?? position);
+  moving.splice(goal, 0, ...moving.splice(at, 1));
+  const next = [...order];
+  free.forEach((position, i) => {
+    next[position - 1] = moving[i] ?? position;
+  });
+  return next;
+}
+
 /** Two half-hand members agreed to share: moves the first one's half into the second one's slot. */
 export function pairHalves(slots: readonly Slot[], from: number, to: number): SlotsResult {
   const contents = contentsOf(slots);

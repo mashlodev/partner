@@ -50,6 +50,31 @@ function SwapForm({ board, code, sender }: PartnerContext) {
     <form noValidate onSubmit={(event) => void submit(event)}>
       <Screen
         title="Swap your draw"
+
+        top={
+          <>
+            {' '}
+            <TopBar title="Swap your draw" backHref={links.partner(code)} />
+          </>
+        }
+        aside={
+          <>
+            {' '}
+            <TextField
+              label="Reason"
+              hint={`Shown to them and ${banker}`}
+              value={reason}
+              error={isReasonError ? errorText(error) : undefined}
+              onChange={(event) => {
+                setReason(event.currentTarget.value);
+                clearError();
+              }}
+            />
+            {error && !isReasonError && (
+              <Notice title="Your request wasn’t sent">{errorText(error)}</Notice>
+            )}
+          </>
+        }
         footer={
           <>
             <Button type="submit" busy={busy}>
@@ -62,7 +87,6 @@ function SwapForm({ board, code, sender }: PartnerContext) {
           </>
         }
       >
-        <TopBar title="Swap your draw" backHref={links.partner(code)} />
         <Hero align="start">
           <div className={styles.mine}>
             <span className={styles.slot}>{String(position).padStart(2, '0')}</span>
@@ -79,19 +103,6 @@ function SwapForm({ board, code, sender }: PartnerContext) {
           <Hint align="start">Only slots that haven’t drawn yet are listed.</Hint>
           <OptionGroup label="Swap with" options={choices} value={chosen} onChange={setChosen} />
         </Section>
-        <TextField
-          label="Reason"
-          hint={`Shown to them and ${banker}`}
-          value={reason}
-          error={isReasonError ? errorText(error) : undefined}
-          onChange={(event) => {
-            setReason(event.currentTarget.value);
-            clearError();
-          }}
-        />
-        {error && !isReasonError && (
-          <Notice title="Your request wasn’t sent">{errorText(error)}</Notice>
-        )}
       </Screen>
     </form>
   );

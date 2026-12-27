@@ -51,8 +51,64 @@ function Codes({ board, code, today, sender }: PartnerContext) {
   const back = partner.status === 'draft' ? links.setup(3, code) : links.board(code);
 
   return (
-    <Screen title="Codes & access">
-      <TopBar title="Codes & access" backHref={back} />
+    <Screen
+      title="Codes & access"
+      top={
+        <>
+          {' '}
+          <TopBar title="Codes & access" backHref={back} />
+        </>
+      }
+      aside={
+        <>
+          {' '}
+          <Section
+            title="Member codes"
+            end={
+              <span className={styles.text}>
+                {String(opened)} of {String(rows.length)} opened
+              </span>
+            }
+          >
+            {error && !asking && <Notice title="Nothing changed">{errorText(error)}</Notice>}
+            <Card layout="rows">
+              {rows.map(({ member, status }) => {
+                const isOpened = status.phones > 0;
+                const action = isOpened ? 'Reset' : member.hasApp ? 'Resend' : 'Print';
+                return (
+                  <div key={member.id} className={styles.member}>
+                    <Avatar name={member.name} />
+                    <div className={styles.words}>
+                      <p className={styles.name}>
+                        {member.name} {!member.hasApp && <Tag>No app</Tag>}
+                      </p>
+                      <p className={styles.text}>{statusText(member, status, today)}</p>
+                    </div>
+                    <Button
+                      variant="link"
+                      size="small"
+                      aria-label={`${action} ${member.name}’s code`}
+                      busy={busy}
+                      onClick={() => {
+                        // Nobody is using an unopened code, so replacing it signs nobody out.
+                        if (isOpened) setAsking(member);
+                        else void issue(member);
+                      }}
+                    >
+                      {action}
+                    </Button>
+                  </div>
+                );
+              })}
+            </Card>
+            <Hint icon="alert">
+              Resend, Print and Reset all make a new code, because codes aren’t kept where anyone
+              can read them. The old one stops working.
+            </Hint>
+          </Section>
+        </>
+      }
+    >
       <KeyRequests board={board} sender={sender} />
       <Card>
         <div className={styles.code}>
@@ -135,50 +191,6 @@ function Codes({ board, code, today, sender }: PartnerContext) {
       <p role="status" className={styles.said}>
         {said}
       </p>
-      <Section
-        title="Member codes"
-        end={
-          <span className={styles.text}>
-            {String(opened)} of {String(rows.length)} opened
-          </span>
-        }
-      >
-        {error && !asking && <Notice title="Nothing changed">{errorText(error)}</Notice>}
-        <Card layout="rows">
-          {rows.map(({ member, status }) => {
-            const isOpened = status.phones > 0;
-            const action = isOpened ? 'Reset' : member.hasApp ? 'Resend' : 'Print';
-            return (
-              <div key={member.id} className={styles.member}>
-                <Avatar name={member.name} />
-                <div className={styles.words}>
-                  <p className={styles.name}>
-                    {member.name} {!member.hasApp && <Tag>No app</Tag>}
-                  </p>
-                  <p className={styles.text}>{statusText(member, status, today)}</p>
-                </div>
-                <Button
-                  variant="link"
-                  size="small"
-                  aria-label={`${action} ${member.name}’s code`}
-                  busy={busy}
-                  onClick={() => {
-                    // Nobody is using an unopened code, so replacing it signs nobody out.
-                    if (isOpened) setAsking(member);
-                    else void issue(member);
-                  }}
-                >
-                  {action}
-                </Button>
-              </div>
-            );
-          })}
-        </Card>
-        <Hint icon="alert">
-          Resend, Print and Reset all make a new code, because codes aren’t kept where anyone can
-          read them. The old one stops working.
-        </Hint>
-      </Section>
       {asking && (
         <Sheet
           title={`Reset ${firstName(asking.name)}’s code?`}

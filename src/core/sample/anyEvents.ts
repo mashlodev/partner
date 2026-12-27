@@ -158,6 +158,16 @@ export function toBody(
       ...(b % 3 !== 0 && { phone: `876-555-0${String(100 + (b % 900))}` }),
       hasApp: c % 2 === 0,
     },
+    // Any two slots exchanged, and now and then an order that names one slot twice.
+    {
+      type: 'change-order',
+      order: s.slots.map(({ position }) => {
+        const other = ((a + b) % s.terms.nHands) + 1;
+        if (c % 7 === 0) return period;
+        return position === period ? other : position === other ? period : position;
+      }),
+      reason: c % 11 === 0 ? ' ' : reason,
+    },
     { type: 'delete-phone', memberId: member.id },
     { type: 'delete-name', memberId: member.id },
   ];

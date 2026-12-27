@@ -2,6 +2,7 @@ import type { EventOf, EventType, Handler } from './events';
 import { findMember, hasDrawn } from './ledger';
 import { detailHandlers } from './detailEvents';
 import { changeHandlers, termsChange } from './changeEvents';
+import { orderHandlers, slotMoves } from './orderEvents';
 import { runHandlers } from './runEvents';
 import { isBlank, tooLong } from './setup';
 import { setupHandlers } from './setupEvents';
@@ -55,6 +56,7 @@ const RULES: Readonly<Record<EventType, readonly [Who, readonly Partner['status'
   pause: ['banker', ACTIVE],
   resume: ['banker', ['paused']],
   'change-terms': ['banker', ['active', 'paused']],
+  'change-order': ['banker', ['active', 'paused']],
   'update-member': ['banker', ['draft', 'active', 'paused', 'completed']],
   'delete-phone': ['either', ANY],
   // The handler checks that nobody needs the name any more.
@@ -77,7 +79,7 @@ function mayDo(state: Partner, event: Event): boolean {
 function logEntry(before: Partner, state: Partner, event: Event, now: Instant): LogEntry {
   const about: {
     -readonly [
-      K in 'memberId' | 'period' | 'amountMinor' | 'slots' | 'reason' | 'seed' | 'changes'
+      K in 'memberId' | 'period' | 'amountMinor' | 'slots' | 'reason' | 'seed' | 'changes' | 'moves'
     ]?: LogEntry[K];
   } = {};
   if ('memberId' in event) about.memberId = event.memberId;
@@ -110,6 +112,7 @@ function logEntry(before: Partner, state: Partner, event: Event, now: Instant): 
     if (swap) about.slots = swap.slots;
   }
   if (event.type === 'change-terms') Object.assign(about, termsChange(before.terms, state.terms));
+  if (event.type === 'change-order') about.moves = slotMoves(before.slots, event.order);
   return { id: event.id, at: now, by: event.by, type: event.type, ...about };
 }
 
@@ -122,7 +125,13 @@ function settleStatus(state: Partner): Partner {
   return status === state.status ? state : { ...state, status };
 }
 
-const HANDLERS = { ...setupHandlers, ...runHandlers, ...changeHandlers, ...detailHandlers };
+const HANDLERS = {
+  ...setupHandlers,
+  ...runHandlers,
+  ...changeHandlers,
+  ...orderHandlers,
+  ...detailHandlers,
+};
 
 function handle<T extends EventType>(state: Partner, event: EventOf<T>, now: Instant) {
   const handler = HANDLERS[event.type] as unknown as Handler<T>;

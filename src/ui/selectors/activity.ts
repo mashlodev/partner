@@ -1,5 +1,5 @@
 import { addDays, jamaicaDate } from '../../core/dates';
-import type { LogEntry, PlainDate, TermsChange } from '../../core/types';
+import type { LogEntry, PlainDate, SlotMove, TermsChange } from '../../core/types';
 import type { Board } from '../../shell/dataPort';
 import type { IconName } from '../atoms';
 import { firstName, formatDate, formatMoney, formatTime, ordinal, plural } from '../format';
@@ -134,6 +134,8 @@ function describe(board: Board, entry: LogEntry): Words {
         'alert',
         'accent',
       );
+    case 'change-order':
+      return change(`${by} changed the draw order`, 'shuffle', 'accent');
     case 'update-member':
       return change(`${by} updated ${whose} details`, 'user');
     case 'move-slot':
@@ -164,6 +166,9 @@ function describe(board: Board, entry: LogEntry): Words {
       return change(`${by} deleted ${whose} details`, 'lock');
     case 'cancel':
       return change(`${by} cancelled the partner`, 'x', 'late');
+    default:
+      // A newer version of the app wrote this, and this page has been open since before it.
+      return change('Something changed. Open the app again to see what');
   }
 }
 
@@ -180,11 +185,26 @@ function changeText({ field, from, to }: TermsChange): string {
   }
 }
 
+/** Who moved and to which month. A long list is cut short, since the schedule shows them all. */
+function movesText(board: Board, moves: readonly SlotMove[]): string {
+  const { terms } = board.partner;
+  const most = moves.length > 4 ? 3 : 4;
+  const shown = moves
+    .slice(0, most)
+    .map(
+      ({ memberId, from, to }) =>
+        `${firstName(nameFor(board, memberId))} ${periodMonth(terms, from)} → ${periodMonth(terms, to)}`,
+    );
+  const left = moves.length - shown.length;
+  return [...shown, left > 0 && `${String(left)} more`].filter(Boolean).join(', ');
+}
+
 function metaOf(board: Board, entry: LogEntry): string {
   const parts = [
     entry.period !== undefined &&
       `${entry.changes ? 'From ' : ''}${periodMonth(board.partner.terms, entry.period)}`,
     ...(entry.changes?.map(changeText) ?? []),
+    entry.moves && movesText(board, entry.moves),
     entry.amountMinor !== undefined && formatMoney(entry.amountMinor),
     entry.type.endsWith('swap') && entry.slots && `Slot ${entry.slots.join(' ↔ ')}`,
     entry.seed !== undefined && `Ballot number ${String(entry.seed)}`,

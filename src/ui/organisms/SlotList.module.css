@@ -92,6 +92,7 @@
 .arrows {
   display: flex;
   gap: 0.5rem;
+  min-width: calc(2 * var(--target-compact) + 0.5rem);
 }
 
 .grip {
@@ -109,6 +110,17 @@
   color: var(--ink-tertiary);
   cursor: grab;
   touch-action: none;
+}
+
+/* In the handle's place, so the names still line up. */
+.fixed {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--target);
+  margin-inline-end: -0.75rem;
+  color: var(--status-paid);
 }
 
 .active .grip {
@@ -130,7 +142,8 @@
 }
 
 @media (min-width: 48rem) {
-  .grip {
+  .grip,
+  .fixed {
     order: -1;
     margin-inline: -0.75rem -0.5rem;
   }

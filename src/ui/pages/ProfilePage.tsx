@@ -39,11 +39,51 @@ export function ProfilePage() {
   const removingName = removing ? nameOf(saved.indexOf(removing), removing) : '';
 
   return (
-    <Screen title="Profile" nav={first && { current: 'profile', partnerCode: first.partnerCode }}>
-      <PageTitle
-        title="Profile"
-        text="There’s no account. This phone remembers your codes for each partner."
-      />
+    <Screen
+      title="Profile"
+      top={
+        <>
+          {' '}
+          <PageTitle
+            title="Profile"
+            text="There’s no account. This phone remembers your codes for each partner."
+          />
+        </>
+      }
+      aside={
+        <>
+          {' '}
+          <Reminders />
+          <Card layout="rows">
+            <ListRow
+              icon="lock"
+              tone="sunken"
+              title="Privacy and terms"
+              meta="What we keep, who sees it, and how to delete it"
+              href={links.privacy}
+              chevron
+            />
+          </Card>
+          {demo && (
+            <Section title="Sample data">
+              <Hint align="start">
+                Puts the made-up partners back as they were and clears what you changed.
+              </Hint>
+              <Button
+                variant="secondary"
+                size="medium"
+                onClick={() => {
+                  demo.reset();
+                }}
+              >
+                Start the sample again
+              </Button>
+            </Section>
+          )}
+        </>
+      }
+      nav={first && { current: 'profile', partnerCode: first.partnerCode }}
+    >
       <Section title="On this phone">
         {first ? (
           <Card layout="rows">
@@ -100,33 +140,6 @@ export function ProfilePage() {
           <Hint icon="smartphone">Nothing is saved on this phone.</Hint>
         )}
       </Section>
-      <Reminders />
-      <Card layout="rows">
-        <ListRow
-          icon="lock"
-          tone="sunken"
-          title="Privacy and terms"
-          meta="What we keep, who sees it, and how to delete it"
-          href={links.privacy}
-          chevron
-        />
-      </Card>
-      {demo && (
-        <Section title="Sample data">
-          <Hint align="start">
-            Puts the made-up partners back as they were and clears what you changed.
-          </Hint>
-          <Button
-            variant="secondary"
-            size="medium"
-            onClick={() => {
-              demo.reset();
-            }}
-          >
-            Start the sample again
-          </Button>
-        </Section>
-      )}
       {removing && (
         <Sheet
           title={`Remove ${removingName}?`}

@@ -56,12 +56,62 @@ function BasicsPage() {
   }
   return (
     <form noValidate onSubmit={submit}>
-      <Screen title="Start a partner" footer={<Button type="submit">Continue to terms</Button>}>
-        <SetupBar step={1} backHref={links.home} name={terms.name} />
-        <PageTitle
-          title="Start a partner"
-          text="You’ll be the banker. Set the terms next, then invite members."
-        />
+      <Screen
+        title="Start a partner"
+        top={
+          <>
+            {' '}
+            <SetupBar step={1} backHref={links.home} name={terms.name} />
+            <PageTitle
+              title="Start a partner"
+              text="You’ll be the banker. Set the terms next, then invite members."
+            />
+          </>
+        }
+        aside={
+          <>
+            {' '}
+            <Card layout="rows">
+              <dl style={{ margin: 0 }}>
+                <KVRow label="Currency" value="JMD · Jamaican dollar" />
+              </dl>
+            </Card>
+            <Card layout="rows">
+              <div className={styles.setting}>
+                <div>
+                  <p className={styles.name}>I’m throwing too</p>
+                  <p id="throwing" className={styles.text}>
+                    Hold hands in this partner as well as running it.
+                  </p>
+                </div>
+                <Toggle
+                  label="I’m throwing too"
+                  describedBy="throwing"
+                  checked={isThrowing}
+                  onChange={(checked) => {
+                    change({ bankerHalves: checked ? 2 : 0 });
+                  }}
+                />
+              </div>
+              {isThrowing && (
+                <Stepper
+                  label="My hands"
+                  value={bankerHalves / 2}
+                  min={1}
+                  max={4}
+                  onChange={(hands) => {
+                    change({ bankerHalves: hands * 2 });
+                  }}
+                />
+              )}
+            </Card>
+            <Hint icon="lock">
+              Only people with your invite link can ask to join. You approve everyone.
+            </Hint>
+          </>
+        }
+        footer={<Button type="submit">Continue to terms</Button>}
+      >
         <TextField
           label="Partner name"
           hint="Such as Office Partner 2027"
@@ -82,43 +132,6 @@ function BasicsPage() {
             change({ bankerName: event.currentTarget.value });
           }}
         />
-        <Card layout="rows">
-          <dl style={{ margin: 0 }}>
-            <KVRow label="Currency" value="JMD · Jamaican dollar" />
-          </dl>
-        </Card>
-        <Card layout="rows">
-          <div className={styles.setting}>
-            <div>
-              <p className={styles.name}>I’m throwing too</p>
-              <p id="throwing" className={styles.text}>
-                Hold hands in this partner as well as running it.
-              </p>
-            </div>
-            <Toggle
-              label="I’m throwing too"
-              describedBy="throwing"
-              checked={isThrowing}
-              onChange={(checked) => {
-                change({ bankerHalves: checked ? 2 : 0 });
-              }}
-            />
-          </div>
-          {isThrowing && (
-            <Stepper
-              label="My hands"
-              value={bankerHalves / 2}
-              min={1}
-              max={4}
-              onChange={(hands) => {
-                change({ bankerHalves: hands * 2 });
-              }}
-            />
-          )}
-        </Card>
-        <Hint icon="lock">
-          Only people with your invite link can ask to join. You approve everyone.
-        </Hint>
       </Screen>
     </form>
   );
@@ -390,6 +403,39 @@ function TermsForm({ terms, onChange, onSubmit, busy, error }: TermsFormProps) {
       >
         <Screen
           title="Set the terms"
+          top={
+            <>
+              {' '}
+              <SetupBar step={2} backHref={links.newPartner} name={terms.name} />
+              <PageTitle
+                title="Set the terms"
+                text="Members see and accept these before they join. Once the partner starts, only its name, days and draw order can change."
+              />
+            </>
+          }
+          aside={
+            <>
+              {' '}
+              <Card layout="rows">
+                {row('fee', 'Banker’s fee', feeText(terms.fee))}
+                {row('order', 'Draw order', DRAW_METHODS[terms.drawMethod])}
+                <EarlyLock terms={terms} onChange={change} />
+              </Card>
+              <Card tone="hero">
+                <div className={styles.pot}>
+                  <span>Each draw</span>
+                  <Amount minor={pot.minor} tone="hero" />
+                </div>
+                <p className={styles.potText}>{pot.text}</p>
+              </Card>
+              {problems.map((problem) => (
+                <Notice key={`${problem.field}-${problem.code}`} title="Check the terms">
+                  {errorText(problem)}
+                </Notice>
+              ))}
+              {error && <Notice title="The terms weren’t saved">{errorText(error)}</Notice>}
+            </>
+          }
           footer={
             <>
               <Button type="submit" busy={busy}>
@@ -402,11 +448,6 @@ function TermsForm({ terms, onChange, onSubmit, busy, error }: TermsFormProps) {
             </>
           }
         >
-          <SetupBar step={2} backHref={links.newPartner} name={terms.name} />
-          <PageTitle
-            title="Set the terms"
-            text="Members see and accept these before they join. Once the partner starts, only its name, days and grace can change."
-          />
           <Card layout="rows">
             {row('handMinor', 'Hand amount', formatMoney(terms.handMinor))}
             <Stepper
@@ -432,24 +473,6 @@ function TermsForm({ terms, onChange, onSubmit, busy, error }: TermsFormProps) {
             {row('drawDay', 'Draw day', `${ordinal(terms.drawDay)} of each month`)}
             {row('graceDays', 'Grace period', plural(terms.graceDays, 'day'))}
           </Card>
-          <Card layout="rows">
-            {row('fee', 'Banker’s fee', feeText(terms.fee))}
-            {row('order', 'Draw order', DRAW_METHODS[terms.drawMethod])}
-            <EarlyLock terms={terms} onChange={change} />
-          </Card>
-          <Card tone="hero">
-            <div className={styles.pot}>
-              <span>Each draw</span>
-              <Amount minor={pot.minor} tone="hero" />
-            </div>
-            <p className={styles.potText}>{pot.text}</p>
-          </Card>
-          {problems.map((problem) => (
-            <Notice key={`${problem.field}-${problem.code}`} title="Check the terms">
-              {errorText(problem)}
-            </Notice>
-          ))}
-          {error && <Notice title="The terms weren’t saved">{errorText(error)}</Notice>}
         </Screen>
       </form>
       {/* Outside the form: browsers don’t pass on a submit from a form inside a form. */}

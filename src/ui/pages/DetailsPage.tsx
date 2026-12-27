@@ -50,17 +50,58 @@ function Details({ board, code, sender }: PartnerContext) {
   };
 
   return (
-    <Screen title={title}>
-      <TopBar
-        title={title}
-        backHref={
-          isMe
-            ? links.profile
-            : partner.status === 'draft'
-              ? links.setup(3, code)
-              : links.member(code, id)
-        }
-      />
+    <Screen
+      title={title}
+      top={
+        <>
+          {' '}
+          <TopBar
+            title={title}
+            backHref={
+              isMe
+                ? links.profile
+                : partner.status === 'draft'
+                  ? links.setup(3, code)
+                  : links.member(code, id)
+            }
+          />
+        </>
+      }
+      aside={
+        <>
+          {' '}
+          {canEditMember(board, member) && (
+            <Button
+              onClick={() => {
+                clearError();
+                setIsEditing(true);
+              }}
+            >
+              Edit {whose} details
+            </Button>
+          )}
+          {member.phone !== undefined && (
+            <Button variant="secondary" onClick={ask('delete-phone')}>
+              Delete {whose} phone number
+            </Button>
+          )}
+          {!isNameDeleted &&
+            (canDeleteName ? (
+              <Button variant="secondary" onClick={ask('delete-name')}>
+                Delete {whose} name{member.phone !== undefined && ' and phone number'}
+              </Button>
+            ) : (
+              <Hint icon="lock">
+                {isMe ? 'Your' : 'Their'} name can be deleted once this partner ends. Until then,
+                the others need to see who has thrown.
+              </Hint>
+            ))}
+          <Hint>
+            <a href={links.privacy}>What we keep and who sees it</a>
+          </Hint>
+        </>
+      }
+    >
       <Section title={partner.terms.name}>
         <Card layout="rows">
           <dl style={{ margin: 0 }}>
@@ -72,35 +113,6 @@ function Details({ board, code, sender }: PartnerContext) {
           </dl>
         </Card>
       </Section>
-      {canEditMember(board, member) && (
-        <Button
-          onClick={() => {
-            clearError();
-            setIsEditing(true);
-          }}
-        >
-          Edit {whose} details
-        </Button>
-      )}
-      {member.phone !== undefined && (
-        <Button variant="secondary" onClick={ask('delete-phone')}>
-          Delete {whose} phone number
-        </Button>
-      )}
-      {!isNameDeleted &&
-        (canDeleteName ? (
-          <Button variant="secondary" onClick={ask('delete-name')}>
-            Delete {whose} name{member.phone !== undefined && ' and phone number'}
-          </Button>
-        ) : (
-          <Hint icon="lock">
-            {isMe ? 'Your' : 'Their'} name can be deleted once this partner ends. Until then, the
-            others need to see who has thrown.
-          </Hint>
-        ))}
-      <Hint>
-        <a href={links.privacy}>What we keep and who sees it</a>
-      </Hint>
       {isEditing && (
         <EditDetailsSheet
           member={member}

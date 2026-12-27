@@ -67,6 +67,51 @@ function ThrowForm({ board, code, today, sender, memberId, next }: FormProps) {
     <form noValidate onSubmit={(event) => void submit(event)}>
       <Screen
         title={`Throw for ${next.month}`}
+        top={
+          <>
+            {' '}
+            <TopBar
+              title={isMine ? `Throw for ${next.month}` : `${name}’s throw for ${next.month}`}
+              backHref={back}
+            />
+          </>
+        }
+        aside={
+          <>
+            {' '}
+            <Card>
+              <Chips
+                label={isMine ? 'How you paid' : `How ${name} paid`}
+                options={METHODS}
+                value={method}
+                onChange={setMethod}
+              />
+            </Card>
+            <TextField
+              label="Date paid"
+              type="date"
+              max={today}
+              value={paidOn}
+              error={errorFor('paidOn')}
+              onChange={(event) => {
+                setPaidOn(event.currentTarget.value);
+                clearError();
+              }}
+            />
+            <TextField
+              label="Reference"
+              hint="Optional · from the transfer or receipt"
+              autoComplete="off"
+              value={ref}
+              onChange={(event) => {
+                setRef(event.currentTarget.value);
+              }}
+            />
+            {error && error.field !== 'amountMinor' && error.field !== 'paidOn' && (
+              <Notice title="Your throw wasn’t recorded">{errorText(error)}</Notice>
+            )}
+          </>
+        }
         footer={
           <>
             <Button type="submit" busy={busy}>
@@ -80,10 +125,6 @@ function ThrowForm({ board, code, today, sender, memberId, next }: FormProps) {
           </>
         }
       >
-        <TopBar
-          title={isMine ? `Throw for ${next.month}` : `${name}’s throw for ${next.month}`}
-          backHref={back}
-        />
         <Hero align="start">
           <div className={styles.top}>
             <HeroText>
@@ -114,37 +155,6 @@ function ThrowForm({ board, code, today, sender, memberId, next }: FormProps) {
             clearError();
           }}
         />
-        <Card>
-          <Chips
-            label={isMine ? 'How you paid' : `How ${name} paid`}
-            options={METHODS}
-            value={method}
-            onChange={setMethod}
-          />
-        </Card>
-        <TextField
-          label="Date paid"
-          type="date"
-          max={today}
-          value={paidOn}
-          error={errorFor('paidOn')}
-          onChange={(event) => {
-            setPaidOn(event.currentTarget.value);
-            clearError();
-          }}
-        />
-        <TextField
-          label="Reference"
-          hint="Optional · from the transfer or receipt"
-          autoComplete="off"
-          value={ref}
-          onChange={(event) => {
-            setRef(event.currentTarget.value);
-          }}
-        />
-        {error && error.field !== 'amountMinor' && error.field !== 'paidOn' && (
-          <Notice title="Your throw wasn’t recorded">{errorText(error)}</Notice>
-        )}
       </Screen>
     </form>
   );

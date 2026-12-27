@@ -91,7 +91,7 @@ export const PartnerCards = ({
 );
 
 /** This month in the partner Home is about, and who draws. */
-function MonthCard({ board, today }: { readonly board: Board; readonly today: PlainDate }) {
+export function MonthCard({ board, today }: { readonly board: Board; readonly today: PlainDate }) {
   const { partner } = board;
   const progress = progressOf(partner, today);
   const stats = boardStats(board, progress.period, today);

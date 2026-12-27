@@ -98,7 +98,9 @@ const SENTENCES: Readonly<Record<PortErrorCode, Sentence>> = {
   ALREADY_ACKNOWLEDGED: 'This draw is already confirmed as received.',
 
   // Swaps and members
-  SLOT_ALREADY_DRAWN: 'One of those slots has already drawn, so it can’t be swapped.',
+  SLOT_ALREADY_DRAWN: 'One of those slots has already drawn, so it has to stay where it is.',
+  LAST_SLOT_FIXED:
+    'The last month has throws already, and its drawer throws less, so the last slot has to stay.',
   SWAP_NOT_FOUND: 'We can’t find that swap request.',
   SWAP_CLOSED: 'This swap can’t go ahead any more.',
   SWAP_NOT_AGREED: 'Everyone in both slots has to agree first.',

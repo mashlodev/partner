@@ -63,6 +63,49 @@ function PayDraw({ board, code, today, sender }: PartnerContext) {
     <form noValidate onSubmit={(event) => void submit(event)}>
       <Screen
         title={`Pay the ${view.month} draw`}
+        top={
+          <>
+            {' '}
+            <TopBar title={`Pay the ${view.month} draw`} backHref={links.board(code)} />
+          </>
+        }
+        aside={
+          <>
+            {' '}
+            {view.isShort && canPay && (
+              <TextField
+                label="Why are you paying it short?"
+                hint="Everyone sees this"
+                value={shortReason}
+                error={error?.field === 'shortReason' ? errorText(error) : undefined}
+                onChange={(event) => {
+                  setShortReason(event.currentTarget.value);
+                  clearError();
+                }}
+              />
+            )}
+            <Card>
+              <Chips
+                label={`How you’re paying ${drawer}`}
+                options={METHODS}
+                value={method}
+                onChange={setMethod}
+              />
+            </Card>
+            <TextField
+              label="Reference"
+              hint="Optional · from the transfer"
+              autoComplete="off"
+              value={ref}
+              onChange={(event) => {
+                setRef(event.currentTarget.value);
+              }}
+            />
+            {error && error.field !== 'shortReason' && (
+              <Notice title="The draw wasn’t recorded">{errorText(error)}</Notice>
+            )}
+          </>
+        }
         footer={
           <>
             <Button type="submit" busy={busy} disabled={!canPay}>
@@ -76,7 +119,6 @@ function PayDraw({ board, code, today, sender }: PartnerContext) {
           </>
         }
       >
-        <TopBar title={`Pay the ${view.month} draw`} backHref={links.board(code)} />
         <Hero align="start">
           <div className={styles.top}>
             <HeroText>
@@ -114,38 +156,6 @@ function PayDraw({ board, code, today, sender }: PartnerContext) {
             <KVRow label="Net draw" value={formatMoney(view.netMinor)} />
           </dl>
         </Card>
-        {view.isShort && canPay && (
-          <TextField
-            label="Why are you paying it short?"
-            hint="Everyone sees this"
-            value={shortReason}
-            error={error?.field === 'shortReason' ? errorText(error) : undefined}
-            onChange={(event) => {
-              setShortReason(event.currentTarget.value);
-              clearError();
-            }}
-          />
-        )}
-        <Card>
-          <Chips
-            label={`How you’re paying ${drawer}`}
-            options={METHODS}
-            value={method}
-            onChange={setMethod}
-          />
-        </Card>
-        <TextField
-          label="Reference"
-          hint="Optional · from the transfer"
-          autoComplete="off"
-          value={ref}
-          onChange={(event) => {
-            setRef(event.currentTarget.value);
-          }}
-        />
-        {error && error.field !== 'shortReason' && (
-          <Notice title="The draw wasn’t recorded">{errorText(error)}</Notice>
-        )}
       </Screen>
     </form>
   );
@@ -175,6 +185,34 @@ function ConfirmDraw({ board, code, sender }: PartnerContext) {
   return (
     <Screen
       title="Your draw"
+      aside={
+        <>
+          {' '}
+          <Card layout="rows">
+            <dl style={{ margin: 0 }}>
+              <KVRow label="Paid via" value={methodName(draw.method)} />
+              <KVRow
+                label="Sent"
+                value={`${formatDate(jamaicaDate(draw.paidAt), 'day')} · ${formatTime(draw.paidAt)}`}
+              />
+              <KVRow label="Reference" value={draw.ref ?? 'None given'} />
+              <KVRow label="From" value={`${bankerOf(partner)?.name ?? ''} (banker)`} />
+              {draw.shortReason !== undefined && (
+                <KVRow label="Paid short" value={draw.shortReason} />
+              )}
+            </dl>
+          </Card>
+          {problem !== undefined && (
+            <Hint icon="alert">
+              You told {banker}: “{problem}”. Confirm once it’s sorted out.
+            </Hint>
+          )}
+          <Hint icon="wallet">
+            Check that the money has reached you before you confirm. This closes the {month} draw.
+          </Hint>
+          {error && !isWrong && <Notice title="That wasn’t saved">{errorText(error)}</Notice>}
+        </>
+      }
       footer={
         <>
           <Button
@@ -211,27 +249,6 @@ function ConfirmDraw({ board, code, sender }: PartnerContext) {
           </HeroText>
         </div>
       </Hero>
-      <Card layout="rows">
-        <dl style={{ margin: 0 }}>
-          <KVRow label="Paid via" value={methodName(draw.method)} />
-          <KVRow
-            label="Sent"
-            value={`${formatDate(jamaicaDate(draw.paidAt), 'day')} · ${formatTime(draw.paidAt)}`}
-          />
-          <KVRow label="Reference" value={draw.ref ?? 'None given'} />
-          <KVRow label="From" value={`${bankerOf(partner)?.name ?? ''} (banker)`} />
-          {draw.shortReason !== undefined && <KVRow label="Paid short" value={draw.shortReason} />}
-        </dl>
-      </Card>
-      {problem !== undefined && (
-        <Hint icon="alert">
-          You told {banker}: “{problem}”. Confirm once it’s sorted out.
-        </Hint>
-      )}
-      <Hint icon="wallet">
-        Check that the money has reached you before you confirm. This closes the {month} draw.
-      </Hint>
-      {error && !isWrong && <Notice title="That wasn’t saved">{errorText(error)}</Notice>}
       {isWrong && (
         <ReasonSheet
           title="What’s wrong?"

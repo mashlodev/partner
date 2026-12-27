@@ -43,6 +43,25 @@ function Review(context: PartnerContext) {
   return (
     <Screen
       title="Review"
+      top={
+        isPhone ? (
+          <TopBar
+            title="Review"
+            backHref={links.setup(3, code)}
+            end={isReady ? 'Ready' : 'Not ready'}
+          />
+        ) : (
+          <>
+            <SetupBar step={4} backHref={links.setup(3, code)} name={partner.terms.name} />
+            <PageTitle title="Review" text="Check it with your members before you start." />
+          </>
+        )
+      }
+      aside={
+        <Section title="Who draws when">
+          <Schedule items={scheduleItems(board, today)} />
+        </Section>
+      }
       footer={
         <>
           {isReady ? (
@@ -60,24 +79,12 @@ function Review(context: PartnerContext) {
             <ButtonLink href={links.setup(3, code)}>Go back and fix</ButtonLink>
           )}
           <Hint>
-            The hand, the fee and the draw order lock once it starts. You can still change the name,
-            the days and people’s details.
+            The hand and the fee lock once it starts. You can still change the name, the days, the
+            draw order and people’s details.
           </Hint>
         </>
       }
     >
-      {isPhone ? (
-        <TopBar
-          title="Review"
-          backHref={links.setup(3, code)}
-          end={isReady ? 'Ready' : 'Not ready'}
-        />
-      ) : (
-        <>
-          <SetupBar step={4} backHref={links.setup(3, code)} name={partner.terms.name} />
-          <PageTitle title="Review" text="Check it with your members before you start." />
-        </>
-      )}
       <Hero align="start">
         <div className={styles.top}>
           <p className={styles.name}>{partner.terms.name}</p>
@@ -128,9 +135,6 @@ function Review(context: PartnerContext) {
           <KVRow label="First draw" value={review.firstDraw} />
         </dl>
       </Card>
-      <Section title="Who draws when">
-        <Schedule items={scheduleItems(board, today)} />
-      </Section>
       {hasStarted && (
         <KeySheet
           title="Save your banker key"

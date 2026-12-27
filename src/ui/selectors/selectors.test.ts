@@ -14,7 +14,18 @@ import type { Partner } from '../../core/types';
 import type { Board } from '../../shell/dataPort';
 import { demoServer } from '../../shell/demo';
 import { activityDays } from './activity';
-import { canEditMember, canEditTerms, daysPreview, fixedRows } from './edit';
+import {
+  canEditMember,
+  canEditTerms,
+  canReorder,
+  daysPreview,
+  fixedRows,
+  isReordered,
+  orderNow,
+  orderRows,
+  slotsKey,
+  tryMove,
+} from './edit';
 import { mainBoard, searchPartners } from './home';
 import { memberView } from './member';
 import {
@@ -422,6 +433,47 @@ describe('editing a partner that has started', () => {
       'Banker assigns',
       'None',
     ]);
+  });
+});
+
+describe('changing the draw order after the start', () => {
+  const board = seen(officeDecember());
+  const { partner } = board;
+  const now = orderNow(partner);
+  const order = (from: number, to: number) => {
+    const next = tryMove(partner, now, from, to, NOW);
+    return next && 'order' in next ? next.order : next;
+  };
+
+  it('moves people between months nobody has drawn yet', () => {
+    // September to November have drawn.
+    const next = order(5, 7);
+    expect(next).toEqual([1, 2, 3, 4, 6, 7, 5, 8, 9, 10, 11, 12]);
+    const rows = orderRows(board, next as readonly number[]);
+    expect(rows.filter((row) => row.isFixed).map((row) => row.position)).toEqual([1, 2, 3]);
+    expect(rows[0]?.meta).toBe('Has drawn');
+    expect(rows[6]).toMatchObject({ meta: 'Was January', month: 'Mar' });
+    expect(rows[7]?.meta).toBe('1 hand');
+  });
+
+  it('refuses a place that has drawn, and knows when nothing changed', () => {
+    expect(order(5, 2)).toBeNull();
+    expect(order(2, 5)).toBeNull();
+    expect(isReordered(now)).toBe(false);
+    const there = tryMove(partner, now, 5, 6, NOW);
+    const back = there && 'order' in there && tryMove(partner, there.order, 6, 5, NOW);
+    expect(back && 'order' in back && isReordered(back.order)).toBe(false);
+  });
+
+  it('starts again once someone else’s place or draw has changed', () => {
+    const changed = withChanges(
+      partner,
+      [{ type: 'change-order', order: order(5, 7) as readonly number[], reason: 'Asked' }],
+      NOW,
+    );
+    expect('partner' in changed && slotsKey(changed.partner)).not.toBe(slotsKey(partner));
+    expect(slotsKey({ ...partner, draws: [] })).not.toBe(slotsKey(partner));
+    expect(canReorder(partner)).toBe(true);
   });
 });
 

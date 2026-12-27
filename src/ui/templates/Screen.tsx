@@ -12,6 +12,13 @@ interface ScreenProps {
   /** The browser tab's title. */
   readonly title: string;
   readonly children: ReactNode;
+  /** Across both columns, above them. Only needed with an aside. */
+  readonly top?: ReactNode;
+  /**
+   * The second half. It follows the first on a phone or an upright tablet, and stands beside it,
+   * with the main action below it, once there is room for two columns.
+   */
+  readonly aside?: ReactNode;
   /** The main action, kept at the bottom of the screen. */
   readonly footer?: ReactNode;
   /** wide: uses all the room beside the rail or sidebar, in place of one centred column. */
@@ -27,7 +34,7 @@ export const OfflineContext = createContext<Instant | null>(null);
 let hasShownOne = false;
 
 /** Template. One column that fits a 320px phone, in the main landmark. */
-export function Screen({ title, children, footer, nav, layout = 'form' }: ScreenProps) {
+export function Screen({ title, children, top, aside, footer, nav, layout = 'form' }: ScreenProps) {
   const main = useRef<HTMLElement>(null);
   const size = useBreakpoint();
   const since = useContext(OfflineContext);
@@ -60,19 +67,34 @@ export function Screen({ title, children, footer, nav, layout = 'form' }: Screen
     if (last instanceof Element && !last.isConnected) main.current?.focus({ preventScroll: true });
   });
 
+  const action = footer && <div className={styles.footer}>{footer}</div>;
   return (
-    <div className={classes(styles.screen, layout === 'wide' && styles.wide)}>
+    <div
+      className={classes(
+        styles.screen,
+        layout === 'wide' && styles.wide,
+        aside !== undefined && styles.split,
+      )}
+    >
       <main ref={main} id="main" tabIndex={-1} className={styles.main}>
         {since !== null && (
-          <div role="status">
+          <div role="status" className={styles.top}>
             <Hint icon="alert">
               You’re offline. This is from {formatDate(jamaicaDate(since), 'day')},{' '}
               {formatTime(since)}.
             </Hint>
           </div>
         )}
+        {top && <div className={classes(styles.content, styles.top)}>{top}</div>}
         <div className={styles.content}>{children}</div>
-        {footer && <div className={styles.footer}>{footer}</div>}
+        {aside === undefined ? (
+          action
+        ) : (
+          <div className={styles.aside}>
+            <div className={styles.content}>{aside}</div>
+            {action}
+          </div>
+        )}
       </main>
       {nav && size === 'phone' && <BottomNav {...nav} />}
     </div>

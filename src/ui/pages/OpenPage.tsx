@@ -17,7 +17,7 @@ import { Hint, KVRow } from '../molecules';
 import { Hero } from '../organisms';
 import { identityDraw, inviteView } from '../selectors/setup';
 import { Screen } from '../templates/Screen';
-import { SplitScreen } from '../templates/SplitScreen';
+import { SplitScreen, TaskScreen } from '../templates/SplitScreen';
 import { PageTitle, TopBar } from '../templates/TopBar';
 import { useBreakpoint } from '../useBreakpoint';
 import styles from './OpenPage.module.css';
@@ -435,7 +435,7 @@ export function OpenBankerPage() {
 
   return (
     <form noValidate onSubmit={(event) => void submit(event)}>
-      <Screen
+      <TaskScreen
         title="Open as the banker"
         footer={
           <Button type="submit" busy={busy}>
@@ -489,7 +489,7 @@ export function OpenBankerPage() {
         <ButtonLink variant="secondary" href={links.lostKey(parsePartnerCode(code) ?? undefined)}>
           I’ve lost my banker key
         </ButtonLink>
-      </Screen>
+      </TaskScreen>
     </form>
   );
 }

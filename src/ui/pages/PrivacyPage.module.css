@@ -8,6 +8,7 @@
 
 .text p,
 .text ul {
+  max-width: 72ch;
   margin: 0;
 }
 

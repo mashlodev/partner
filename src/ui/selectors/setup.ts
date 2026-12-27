@@ -71,6 +71,8 @@ export interface SetupRow {
   readonly memberIds: readonly string[];
   readonly isLocked: boolean;
   readonly isNoApp: boolean;
+  /** Has drawn, so it stays where it is. */
+  readonly isFixed?: boolean;
   /** Hands still free here, in halves: 2 is open, 1 needs another half. */
   readonly freeHalves: number;
 }

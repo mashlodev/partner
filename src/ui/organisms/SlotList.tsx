@@ -53,8 +53,15 @@ export function SlotList({ rows, onMove, endOf }: SlotListProps) {
     setSaid(`${row.names} now in slot ${String(to)}, ${target.drawDay}`);
     return true;
   }
+  /** The next slot that way that can change places. */
+  function nextTo(from: number, by: 1 | -1): number | undefined {
+    let to = from + by;
+    while (rows[to - 1]?.isFixed) to += by;
+    return rows[to - 1] && to;
+  }
   function step(from: number, by: 1 | -1, name = by < 0 ? 'up' : 'down') {
-    if (move(from, from + by)) pressed.current = { at: from + by, name };
+    const to = nextTo(from, by);
+    if (to !== undefined && move(from, to)) pressed.current = { at: to, name };
   }
   const keys = (position: number) => (event: KeyboardEvent<HTMLElement>) => {
     if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
@@ -98,7 +105,8 @@ export function SlotList({ rows, onMove, endOf }: SlotListProps) {
       <ol ref={list} className={styles.list}>
         {rows.map((row) => {
           const isActive = active === row.position || drag?.from === row.position;
-          const isOver = drag !== null && drag.over === row.position && drag.over !== drag.from;
+          const isOver =
+            drag !== null && !row.isFixed && drag.over === row.position && drag.over !== drag.from;
           return (
             <li
               key={row.position}
@@ -135,7 +143,7 @@ export function SlotList({ rows, onMove, endOf }: SlotListProps) {
                   </span>
                 </span>
                 {!isPhone && <span className={styles.date}>{row.drawFull}</span>}
-                {(active === row.position || !isPhone) && !drag && (
+                {(active === row.position || !isPhone) && !drag && !row.isFixed && (
                   <span className={styles.arrows}>
                     <IconButton
                       icon="chevron-up"
@@ -144,7 +152,7 @@ export function SlotList({ rows, onMove, endOf }: SlotListProps) {
                       tone="sunken"
                       data-move="up"
                       onKeyDown={keys(row.position)}
-                      aria-disabled={row.position === 1}
+                      aria-disabled={nextTo(row.position, -1) === undefined}
                       onClick={() => {
                         step(row.position, -1);
                       }}
@@ -156,30 +164,37 @@ export function SlotList({ rows, onMove, endOf }: SlotListProps) {
                       tone="sunken"
                       data-move="down"
                       onKeyDown={keys(row.position)}
-                      aria-disabled={row.position === rows.length}
+                      aria-disabled={nextTo(row.position, 1) === undefined}
                       onClick={() => {
                         step(row.position, 1);
                       }}
                     />
                   </span>
                 )}
+                {row.isFixed && !isPhone && <span className={styles.arrows} />}
                 {endOf && <span className={styles.extra}>{endOf(row)}</span>}
               </span>
-              <button
-                type="button"
-                aria-label={`Move ${row.names}, slot ${String(row.position)}`}
-                data-move="grip"
-                aria-expanded={isPhone ? active === row.position : undefined}
-                className={styles.grip}
-                {...drags(row.position)}
-                onKeyDown={keys(row.position)}
-                onClick={() => {
-                  if (!dragged.current) setActive(active === row.position ? null : row.position);
-                  dragged.current = false;
-                }}
-              >
-                <Icon name="grip" size={16} />
-              </button>
+              {row.isFixed ? (
+                <span className={styles.fixed}>
+                  <Icon name="check" size={16} />
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  aria-label={`Move ${row.names}, slot ${String(row.position)}`}
+                  data-move="grip"
+                  aria-expanded={isPhone ? active === row.position : undefined}
+                  className={styles.grip}
+                  {...drags(row.position)}
+                  onKeyDown={keys(row.position)}
+                  onClick={() => {
+                    if (!dragged.current) setActive(active === row.position ? null : row.position);
+                    dragged.current = false;
+                  }}
+                >
+                  <Icon name="grip" size={16} />
+                </button>
+              )}
             </li>
           );
         })}
