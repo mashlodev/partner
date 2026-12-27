@@ -30,6 +30,7 @@ async function load(hands: number, periods: number) {
 }
 
 // NFR-40: 95 in 100 answers in under 300 ms. This is the database's share of it.
+// `npm run test:db` runs this file by itself, or it would time the other tests as well.
 it.each([
   ['12 hands, finished', 12, 12, 150],
   ['100 hands, a year in', 100, 12, 300],
