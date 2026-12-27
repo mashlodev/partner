@@ -83,7 +83,21 @@ test('a banker on a desktop and a member on a phone', async ({ page, browser, ba
   await visit(winston, `/p/${path.split('/')[2]?.split('-')[0] ?? ''}`);
   await winston.reload();
   await h1(winston, 'Staging Test Renamed');
-  await expect(winston.getByRole('button', { name: 'Accept the terms' })).toBeVisible();
+  const accept = winston.getByRole('button', { name: 'Accept the terms' });
+  await accept.click();
+  await expect(accept).toHaveCount(0);
+
+  // Then who draws when. Winston is asked again, and sees why.
+  await follow(inMain(page), 'Edit partner');
+  await press(page, 'Move Winston Clarke up');
+  await page.getByLabel('Why is the order changing?').fill('Needs it sooner');
+  await press(page, 'Save changes');
+  await h1(page, /throws$/);
+  await winston.reload();
+  await expect(accept).toBeVisible();
+  await visit(winston, `/p/${path.split('/')[2]?.split('-')[0] ?? ''}/activity`);
+  await expect(winston.getByText(/changed the draw order/)).toBeVisible();
+  await expect(winston.getByText(/Needs it sooner/)).toBeVisible();
   expect([...problems, ...theirs]).toEqual([]);
   await other.close();
 });
