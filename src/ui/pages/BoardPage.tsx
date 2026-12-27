@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { findMember } from '../../core/ledger';
 import { periodDates } from '../../core/dates';
@@ -23,6 +23,7 @@ import { BoardTable, Panel, PotBar, PotCard, PotLines, ReasonSheet, SwapCard } f
 import { canEditTerms } from '../selectors/edit';
 import {
   type BoardFilter,
+  type BoardRow,
   type BoardStats,
   bankerFirstName,
   boardRows,
@@ -253,6 +254,45 @@ function StatCards({ stats, month }: { readonly stats: BoardStats; readonly mont
   );
 }
 
+/** The list of members, drawn again only when something in it changes. It can be 100 rows long. */
+const MemberRows = memo(function MemberRows({
+  rows,
+  code,
+  isBanker,
+  selectedId,
+  onConfirm,
+}: {
+  readonly rows: readonly BoardRow[];
+  readonly code: string;
+  readonly isBanker: boolean;
+  readonly selectedId: string | undefined;
+  readonly onConfirm: (throwId: string) => void;
+}) {
+  return (
+    <Card layout="rows">
+      {rows.map(({ memberId, pendingId, ...row }) => (
+        <MemberRow
+          key={memberId}
+          name={row.name}
+          fullName={row.fullName}
+          meta={row.meta}
+          amount={row.amount}
+          status={row.status}
+          isSelected={memberId === selectedId}
+          href={isBanker ? links.member(code, memberId) : undefined}
+          onConfirm={
+            isBanker && pendingId !== undefined
+              ? () => {
+                  onConfirm(pendingId);
+                }
+              : undefined
+          }
+        />
+      ))}
+    </Card>
+  );
+});
+
 interface BoardViewProps extends PartnerContext {
   /** What is open beside the board, or over it. */
   readonly throwId?: string | undefined;
@@ -274,6 +314,18 @@ export function BoardView({ throwId, memberId, isRecording = false, ...context }
     document.querySelector<HTMLElement>('[data-search]')?.focus();
   });
 
+  const latest = useRef<(id: string) => void>(() => undefined);
+  useLayoutEffect(() => {
+    latest.current = (id) => {
+      sender.clearError();
+      panel.open(links.confirm(code, id));
+    };
+  });
+  // Always the same function, so the list isn't drawn again for a new one.
+  const openConfirm = useCallback((id: string) => {
+    latest.current(id);
+  }, []);
+
   const isPhone = size === 'phone';
   const isBanker = board.viewer.role === 'banker';
   const { terms } = partner;
@@ -283,7 +335,7 @@ export function BoardView({ throwId, memberId, isRecording = false, ...context }
     const worked = boardRows(board, period, today);
     return { rows: worked, stats: boardStats(board, period, today, worked) };
   }, [board, period, today]);
-  const shown = filterRows(rows, filter, search);
+  const shown = useMemo(() => filterRows(rows, filter, search), [rows, filter, search]);
   const waiting = rows.filter((row) => row.status === 'pending').length;
   const hasUnpaid = rows.some(isUnpaid);
   const { dueDate } = periodDates(terms, period);
@@ -295,10 +347,6 @@ export function BoardView({ throwId, memberId, isRecording = false, ...context }
   const close = () => {
     sender.clearError();
     panel.close();
-  };
-  const openConfirm = (id: string) => {
-    sender.clearError();
-    panel.open(links.confirm(code, id));
   };
   const selectedId = isBanker ? (memberId ?? openThrow?.memberId) : undefined;
   const months = Array.from({ length: progress.period }, (_, i) => ({
@@ -373,25 +421,16 @@ export function BoardView({ throwId, memberId, isRecording = false, ...context }
     </span>
   );
   const nobody = <Hint>No members match. Try another name or filter.</Hint>;
-  const memberRows = shown.map((item) => (
-    <MemberRow
-      key={item.memberId}
-      name={item.name}
-      fullName={item.fullName}
-      meta={item.meta}
-      amount={item.amount}
-      status={item.status}
-      isSelected={item.memberId === selectedId}
-      href={isBanker ? links.member(code, item.memberId) : undefined}
-      onConfirm={
-        isBanker && item.pendingId !== undefined
-          ? () => {
-              openConfirm(item.pendingId ?? '');
-            }
-          : undefined
-      }
+  const list = (
+    <MemberRows
+      rows={shown}
+      code={code}
+      isBanker={isBanker}
+      // A phone covers the list with the sheet, so there is nothing to mark.
+      selectedId={isPhone ? undefined : selectedId}
+      onConfirm={openConfirm}
     />
-  ));
+  );
   const task = !isBanker ? null : openThrow ? (
     <ConfirmPanel key={openThrow.id} {...context} throwId={openThrow.id} onClose={close} />
   ) : isRecording ? (
@@ -455,7 +494,7 @@ export function BoardView({ throwId, memberId, isRecording = false, ...context }
             </ButtonLink>
           )}
         </div>
-        {shown.length > 0 ? <Card layout="rows">{memberRows}</Card> : nobody}
+        {shown.length > 0 ? list : nobody}
         {task}
       </Screen>
     );
@@ -523,7 +562,7 @@ export function BoardView({ throwId, memberId, isRecording = false, ...context }
               onConfirm={isBanker ? openConfirm : undefined}
             />
           ) : (
-            <Card layout="rows">{memberRows}</Card>
+            list
           )}
         </section>
       </Columns>
