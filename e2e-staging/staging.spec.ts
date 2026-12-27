@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { type Page, expect, test } from '@playwright/test';
 import { loadEnv } from 'vite';
-import { h1, follow, press, visit } from '../e2e/app';
+import { confirming, follow, h1, inMain, panel, press, receipt, visit } from '../e2e/app';
 import { OFFICE_TERMS } from '../src/core/sample/officePartner';
 import type { PortFailure } from '../src/shell/dataPort';
 import { createSupabaseAdapter } from '../src/shell/supabaseAdapter';
@@ -19,7 +19,7 @@ function watch(page: Page): string[] {
   return problems;
 }
 
-test('a banker and a member, each on their own phone', async ({ page, browser, baseURL }) => {
+test('a banker on a desktop and a member on a phone', async ({ page, browser, baseURL }) => {
   const problems = watch(page);
   await page.goto('./');
   await h1(page, 'Partner');
@@ -32,8 +32,7 @@ test('a banker and a member, each on their own phone', async ({ page, browser, b
   for (let hands = 12; hands > 2; hands--) await press(page, /^Fewer|^Decrease|^Less/);
   await press(page, 'Continue to members');
   await h1(page, 'Members & draw order');
-  await press(page, 'Add member');
-  const sheet = page.getByRole('dialog');
+  const sheet = panel(page, 'Add a member');
   await sheet.getByLabel('Full name').fill('Winston Clarke');
   await press(sheet, 'Add to slot 2');
   const share = page.getByRole('link', { name: 'Share on WhatsApp' });
@@ -46,8 +45,11 @@ test('a banker and a member, each on their own phone', async ({ page, browser, b
   await press(page, 'I’ve saved it. Go to the board');
   await h1(page, /throws$/);
 
-  // Winston, on another phone.
-  const other = await browser.newContext({ ...(baseURL !== undefined && { baseURL }) });
+  // Winston, on a phone of their own.
+  const other = await browser.newContext({
+    ...(baseURL !== undefined && { baseURL }),
+    viewport: { width: 390, height: 844 },
+  });
   const winston = await other.newPage();
   const theirs = watch(winston);
   await visit(winston, path);
@@ -58,15 +60,30 @@ test('a banker and a member, each on their own phone', async ({ page, browser, b
   await winston.reload();
   await follow(winston, 'Throw');
   await press(winston, 'Send to banker to confirm');
-  await h1(winston, 'Receipt');
+  await receipt(winston, 'Receipt');
   await expect(winston.getByText('Pending', { exact: true })).toBeVisible();
 
   await page.reload();
   await press(page, 'Confirm throw from Winston Clarke');
   await press(page, 'Confirm throw');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(confirming(page, 'Winston Clarke')).toHaveCount(0);
   await winston.reload();
   await expect(winston.getByText('Pending', { exact: true })).toHaveCount(0);
+
+  // The banker changes the name and the days of grace, and the member sees both.
+  await follow(inMain(page), 'Edit partner');
+  await page.getByLabel('Partner name').fill('Staging Test Renamed');
+  await page
+    .getByRole('button', { name: /^(More|Increase|Later)/ })
+    .last()
+    .click();
+  await expect(page.getByText(/Members are asked to accept the new days/)).toBeVisible();
+  await press(page, 'Save changes');
+  await h1(page, /throws$/);
+  await visit(winston, `/p/${path.split('/')[2]?.split('-')[0] ?? ''}`);
+  await winston.reload();
+  await h1(winston, 'Staging Test Renamed');
+  await expect(winston.getByRole('button', { name: 'Accept the terms' })).toBeVisible();
   expect([...problems, ...theirs]).toEqual([]);
   await other.close();
 });
