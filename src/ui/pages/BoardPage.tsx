@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useParams } from 'react-router';
 import { findMember } from '../../core/ledger';
 import { periodDates } from '../../core/dates';
@@ -274,23 +274,16 @@ export function BoardView({ throwId, memberId, isRecording = false, ...context }
     document.querySelector<HTMLElement>('[data-search]')?.focus();
   });
 
-  if (partner.status === 'draft')
-    return (
-      <MessageScreen
-        title="Not started yet"
-        text="The board opens when the partner starts."
-        href={links.partner(code)}
-        action="Back to the partner"
-      />
-    );
-
   const isPhone = size === 'phone';
   const isBanker = board.viewer.role === 'banker';
   const { terms } = partner;
   const month = periodMonth(terms, period);
-  const rows = boardRows(board, period, today);
+  // Kept until the board changes. With 100 hands, working it out at every redraw can be felt.
+  const { rows, stats } = useMemo(() => {
+    const worked = boardRows(board, period, today);
+    return { rows: worked, stats: boardStats(board, period, today, worked) };
+  }, [board, period, today]);
   const shown = filterRows(rows, filter, search);
-  const stats = boardStats(board, period, today);
   const waiting = rows.filter((row) => row.status === 'pending').length;
   const hasUnpaid = rows.some(isUnpaid);
   const { dueDate } = periodDates(terms, period);
@@ -544,13 +537,21 @@ export function BoardPage({ isRecording = false }: { readonly isRecording?: bool
   const isPhone = useBreakpoint() === 'phone';
   return (
     <PartnerScreen bankerOnly={memberId !== undefined}>
-      {(context) =>
-        isPhone && memberId !== undefined ? (
-          <MemberScreen {...context} id={memberId} />
-        ) : (
+      {(context) => {
+        if (context.board.partner.status === 'draft')
+          return (
+            <MessageScreen
+              title="Not started yet"
+              text="The board opens when the partner starts."
+              href={links.partner(context.code)}
+              action="Back to the partner"
+            />
+          );
+        if (isPhone && memberId !== undefined) return <MemberScreen {...context} id={memberId} />;
+        return (
           <BoardView {...context} throwId={throwId} memberId={memberId} isRecording={isRecording} />
-        )
-      }
+        );
+      }}
     </PartnerScreen>
   );
 }

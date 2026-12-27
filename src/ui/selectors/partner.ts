@@ -300,12 +300,11 @@ export interface PotView {
 const shortMoney = (minor: number) =>
   minor >= 100_000 && minor % 10_000 === 0 ? `J$${String(minor / 100_000)}k` : formatMoney(minor);
 
-export function potView(partner: Partner, period: number, today: PlainDate): PotView {
-  const { potMinor, confirmedMinor, pendingMinor, unpaidMinor } = periodSummary(
-    partner,
-    period,
-    today,
-  );
+export const potView = (partner: Partner, period: number, today: PlainDate): PotView =>
+  potOf(periodSummary(partner, period, today));
+
+function potOf(summary: ReturnType<typeof periodSummary>): PotView {
+  const { potMinor, confirmedMinor, pendingMinor, unpaidMinor } = summary;
   const percent = (minor: number) => (potMinor === 0 ? 0 : (minor / potMinor) * 100);
   return {
     potMinor,
@@ -411,11 +410,18 @@ export interface BoardStats {
   readonly drawSlot: string;
 }
 
-/** The figures over the board, and beside Home on a wide screen. */
-export function boardStats(board: Board, period: number, today: PlainDate): BoardStats {
+/**
+ * The figures over the board, and beside Home on a wide screen. Pass the rows when they are already
+ * worked out: they are most of the work.
+ */
+export function boardStats(
+  board: Board,
+  period: number,
+  today: PlainDate,
+  rows: readonly BoardRow[] = boardRows(board, period, today),
+): BoardStats {
   const { partner } = board;
   const summary = periodSummary(partner, period, today);
-  const rows = boardRows(board, period, today);
   const { dueDate, drawDate } = periodDates(partner.terms, period);
   const grace = graceIn(partner.terms, period);
   const waiting = rows.filter((row) => row.status === 'pending').map((row) => firstName(row.name));
@@ -426,7 +432,7 @@ export function boardStats(board: Board, period: number, today: PlainDate): Boar
     count: number,
   ) => ({ key, label, amount: formatMoney(minor), members: plural(count, 'member') });
   return {
-    pot: potView(partner, period, today),
+    pot: potOf(summary),
     lines: [
       line('paid', 'Confirmed', summary.confirmedMinor, summary.counts.paid),
       line('pending', 'To confirm', summary.pendingMinor, waiting.length),
