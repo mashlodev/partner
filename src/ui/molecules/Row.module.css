@@ -14,9 +14,20 @@
   text-decoration: none;
 }
 
-a.row:hover .title,
-.nameLink:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  a.row:hover .title,
+  .nameLink:hover {
+    text-decoration: underline;
+  }
+}
+
+/* The row whose details are open beside the list. */
+.selected {
+  width: auto;
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--radius-md);
+  background: var(--accent-tint);
 }
 
 button.row {

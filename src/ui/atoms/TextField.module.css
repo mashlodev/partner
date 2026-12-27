@@ -1,11 +1,12 @@
 .field {
+  position: relative;
   display: grid;
   /* Lets the card shrink below the text box's built-in width. */
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   gap: 0.125rem;
   padding: 0.75rem 0.875rem 0.5rem;
-  border: 1px solid transparent;
+  border: 1px solid var(--field-edge, transparent);
   border-radius: var(--radius-card);
   background: var(--bg-surface);
 }
@@ -46,6 +47,32 @@
   font-weight: 500;
 }
 
+/* A pill with only an icon to say what it is. The label is still read out. */
+.compact {
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 0.875rem;
+  border-radius: var(--radius-full);
+}
+
+.compact .top {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.compact .input {
+  font-size: var(--text-md);
+  font-weight: 400;
+}
+
+.compact .input::placeholder {
+  color: var(--ink-secondary);
+  opacity: 1;
+}
+
 /* Phones zoom in on fields under 16px, which hides the rest of the form. */
 @media (pointer: coarse) {
   .input {
@@ -62,6 +89,7 @@
   outline-offset: 1px;
 }
 
+/* After .field, so both an edge in a panel and an error show. */
 .invalid {
   border-color: var(--status-late);
 }

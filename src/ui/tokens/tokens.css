@@ -9,6 +9,8 @@
   --bg-surface: #ffffff;
   --bg-sunken: #f4f4f4;
   --bg-selected: #ffffff;
+  /* The row whose details are open, and the viewer's own slot. */
+  --accent-tint: #fcebe3;
 
   --ink-primary: #161616;
   --ink-secondary: #5e5e5e;
@@ -60,19 +62,43 @@
   /* Shrinks to fit when a small screen is set to very large text. */
   --text-display: min(2rem, 13vw);
 
+  /* The page's own heading beside a rail or sidebar. */
+  --text-title: 1.5rem;
+
   --radius-sm: 0.375rem;
   --radius-md: 0.75rem;
   --radius-tile: 0.875rem;
   --radius-card: 1.25rem;
+  --radius-panel: 1.5rem;
   --radius-hero: 2rem;
   --radius-full: 999px;
 
   --target: 2.75rem;
   --target-compact: 2rem;
 
+  /*
+   * Where the layout changes: 768, 1024 and 1280px at the usual text size. Media queries can't read
+   * these, so breakpoints.ts and every @media repeat them. breakpoints.test.ts checks they agree.
+   */
+  --bp-tablet: 48rem;
+  --bp-panel-inline: 64rem;
+  --bp-desktop: 80rem;
+
   --motion-push: 220ms ease-out;
   --motion-sheet: 180ms ease-out;
   --motion-state: 120ms ease-out;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --text-display: 2.25rem;
+  }
+}
+
+@media (min-width: 80rem) {
+  :root {
+    --text-display: 2.75rem;
+  }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -81,6 +107,7 @@
     --bg-surface: #1c1c1c;
     --bg-sunken: #242424;
     --bg-selected: #454545;
+    --accent-tint: #3a231a;
 
     --ink-primary: #f2f2f2;
     --ink-secondary: #a8a8a8;

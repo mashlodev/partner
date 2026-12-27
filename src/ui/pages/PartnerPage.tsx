@@ -1,6 +1,16 @@
 import { useState } from 'react';
 import { links } from '../../shell/links';
-import { Avatar, Button, ButtonLink, Card, Icon, IconButton, Steps } from '../atoms';
+import {
+  Avatar,
+  Button,
+  ButtonLink,
+  Card,
+  Icon,
+  IconButton,
+  StatusChip,
+  Steps,
+  Tag,
+} from '../atoms';
 import { errorText } from '../copy/errors';
 import { firstName, formatDate, formatHands, formatMoney, plural } from '../format';
 import { Amount, HeroAction, Hint, KVRow, ListRow, Notice } from '../molecules';
@@ -18,20 +28,23 @@ import {
   termsRows,
   viewerOf,
 } from '../selectors/partner';
+import { canEditTerms } from '../selectors/edit';
+import { memberView } from '../selectors/member';
 import { payoutToAnswer } from '../selectors/receipt';
 import { mustAcceptTerms, openSwaps } from '../selectors/setup';
 import { type PartnerContext, PartnerScreen } from '../templates/PartnerScreen';
 import { Screen } from '../templates/Screen';
-import { Section, TopBar } from '../templates/TopBar';
+import { HeaderAction, Section, TopBar, WideHeader } from '../templates/TopBar';
+import { useBreakpoint } from '../useBreakpoint';
 import { WaitingThrows } from './WaitingThrows';
 import styles from './PartnerPage.module.css';
 import { KeyRequests } from './KeyRequests';
-import { Schedule } from './Schedule';
+import { Schedule, ShortSchedule } from './Schedule';
 
-const Terms = ({ board }: Pick<PartnerContext, 'board'>) => (
+const Terms = ({ board, today }: Pick<PartnerContext, 'board' | 'today'>) => (
   <Card layout="rows">
     <dl style={{ margin: 0 }}>
-      {termsRows(board.partner.terms).map((row) => (
+      {termsRows(board.partner.terms, today).map((row) => (
         <KVRow key={row.label} {...row} />
       ))}
     </dl>
@@ -39,12 +52,12 @@ const Terms = ({ board }: Pick<PartnerContext, 'board'>) => (
 );
 
 /** Asked once of someone the banker added by hand (FR-04). */
-function AcceptTerms({ board, sender }: PartnerContext) {
+function AcceptTerms({ board, today, sender }: PartnerContext) {
   const me = viewerOf(board);
   if (!me) return null;
   return (
     <Section title="Do you accept these terms?">
-      <Terms board={board} />
+      <Terms board={board} today={today} />
       {sender.error && <Notice title="That wasn’t saved">{errorText(sender.error)}</Notice>}
       <Button
         busy={sender.busy}
@@ -98,10 +111,11 @@ function BankerCard({ board, today }: PartnerContext) {
   );
 }
 
-function Detail(context: PartnerContext) {
+export function PartnerDetail(context: PartnerContext) {
   const { board, code, today, sender } = context;
   const { partner } = board;
   const [showing, setShowing] = useState<'more' | 'schedule' | 'terms' | null>(null);
+  const isPhone = useBreakpoint() === 'phone';
   const me = viewerOf(board);
   const hasStarted = partner.status !== 'draft';
   const items = scheduleItems(board, today);
@@ -115,8 +129,51 @@ function Detail(context: PartnerContext) {
     setShowing(null);
   };
 
-  return (
-    <Screen title={partner.terms.name} nav={{ current: 'partners', partnerCode: code }}>
+  const drawsTo = (
+    <p className={styles.draws}>
+      <Icon name="calendar" size={14} />
+      {currentRow?.state === 'Drawn' ? 'Drawn by' : 'Draws to'}{' '}
+      {currentRow?.names === 'You' ? 'you' : currentRow?.names} · {currentRow?.day}
+    </p>
+  );
+  const notices = (
+    <>
+      {answer && (
+        <Card>
+          <div className={styles.alert}>
+            <p className={styles.alertText}>
+              <strong>{bankerFirstName(partner)} says they paid you</strong>
+              <br />
+              {formatMoney(answer.amountMinor)}. Check that you got it, then say so.
+            </p>
+            <ButtonLink size="medium" href={links.pay(code)}>
+              Check my draw
+            </ButtonLink>
+          </div>
+        </Card>
+      )}
+      <WaitingThrows board={board} />
+      <KeyRequests board={board} sender={sender} />
+      {me &&
+        swaps.map((swap) => (
+          <SwapCard key={swap.id} swap={swap} sender={sender} memberId={me.id} />
+        ))}
+      {mustAcceptTerms(board) && <AcceptTerms {...context} />}
+    </>
+  );
+  const fullSchedule = (
+    <Button
+      variant="link"
+      size="small"
+      onClick={() => {
+        setShowing('schedule');
+      }}
+    >
+      Full schedule
+    </Button>
+  );
+  const phone = (
+    <>
       <Hero>
         <TopBar
           title={partner.terms.name}
@@ -144,11 +201,7 @@ function Detail(context: PartnerContext) {
                 size="display"
                 tone="hero"
               />
-              <p className={styles.draws}>
-                <Icon name="calendar" size={14} />
-                {currentRow?.state === 'Drawn' ? 'Drawn by' : 'Draws to'}{' '}
-                {currentRow?.names === 'You' ? 'you' : currentRow?.names} · {currentRow?.day}
-              </p>
+              {drawsTo}
             </div>
             <HeroActions>
               {next && (
@@ -186,45 +239,138 @@ function Detail(context: PartnerContext) {
         )}
       </Hero>
 
-      {answer && (
-        <Card>
-          <div className={styles.alert}>
-            <p className={styles.alertText}>
-              <strong>{bankerFirstName(partner)} says they paid you</strong>
-              <br />
-              {formatMoney(answer.amountMinor)}. Check that you got it, then say so.
-            </p>
-            <ButtonLink size="medium" href={links.pay(code)}>
-              Check my draw
-            </ButtonLink>
-          </div>
-        </Card>
-      )}
-      <WaitingThrows board={board} />
-      <KeyRequests board={board} sender={sender} />
-      {me &&
-        swaps.map((swap) => (
-          <SwapCard key={swap.id} swap={swap} sender={sender} memberId={me.id} />
-        ))}
-      {mustAcceptTerms(board) && <AcceptTerms {...context} />}
-
-      <Section
-        title="Draw schedule"
-        end={
-          <Button
-            variant="link"
-            size="small"
-            onClick={() => {
-              setShowing('schedule');
-            }}
-          >
-            Full schedule
-          </Button>
-        }
-      >
+      {notices}
+      <Section title="Draw schedule" end={fullSchedule}>
         <Schedule items={scheduleHighlights(items)} />
       </Section>
+    </>
+  );
+  const { terms } = partner;
+  const isBanker = board.viewer.role === 'banker';
+  const history = hasStarted && me ? (memberView(partner, me.id, today)?.history ?? []) : [];
+  const wide = (
+    <>
+      <WideHeader
+        title={terms.name}
+        tag={<Tag tone={isBanker ? 'ink' : 'outline'}>{isBanker ? 'Banker' : 'Member'}</Tag>}
+        text={`Banker: ${isBanker ? 'you' : (bankerOf(partner)?.name ?? '')} · ${formatMoney(terms.handMinor)} hand · ${plural(terms.nHands, 'hand')} · ${runsText(terms)}`}
+        backHref={links.home}
+        backLabel="Home"
+      >
+        <HeaderAction
+          icon="more"
+          label="More"
+          onClick={() => {
+            setShowing('more');
+          }}
+        />
+        {hasStarted && <HeaderAction icon="users" label="Board" href={links.board(code)} />}
+        {hasStarted && draw && !draw.hasDrawn && (
+          <HeaderAction icon="shuffle" label="Swap draw" href={links.swap(code)} />
+        )}
+        {hasStarted && next && (
+          <HeaderAction
+            icon="arrow-up-right"
+            label={`Throw for ${next.month}`}
+            href={links.throwHand(code)}
+            primary
+          />
+        )}
+      </WideHeader>
+      <div className={styles.layout}>
+        <div className={styles.lead}>
+          <Hero align="start">
+            <div className={styles.potLine}>
+              <div>
+                <HeroText>{hasStarted ? 'Pot this month' : 'Your draw'}</HeroText>
+                <Amount
+                  minor={
+                    hasStarted
+                      ? potView(partner, progress.period, today).potMinor
+                      : (draw?.amountMinor ?? 0)
+                  }
+                  size="display"
+                  tone="hero"
+                />
+              </div>
+              {hasStarted ? drawsTo : <span className={styles.pill}>Monthly</span>}
+            </div>
+            <Steps
+              total={terms.nHands}
+              done={hasStarted ? progress.done : 0}
+              showCurrent={hasStarted}
+              tone="hero"
+            />
+            <div className={styles.progress}>
+              <span>
+                {hasStarted
+                  ? `${progress.text} · ${progress.month}`
+                  : `Starts ${formatDate(terms.startDate, 'full')}`}
+              </span>
+              {draw && (
+                <span className={styles.left}>
+                  {draw.hasDrawn ? 'You drew on' : 'Your draw:'} {formatDate(draw.drawDate, 'full')}
+                </span>
+              )}
+            </div>
+          </Hero>
+          {notices}
+        </div>
+        {history.length > 0 && (
+          <div className={styles.throws}>
+            <Card>
+              <section aria-labelledby="throws" className={styles.panel}>
+                <h2 id="throws" className={styles.panelTitle}>
+                  Your throws
+                </h2>
+                <ul className="plain-list">
+                  {history.map((item) => (
+                    <li key={item.period} className={styles.thrown}>
+                      <div>
+                        <p className={styles.month}>{item.month}</p>
+                        <p className={styles.thrownText}>{item.text}</p>
+                      </div>
+                      {item.receiptId !== undefined && (
+                        <a
+                          href={links.receipt(code, item.receiptId)}
+                          aria-label={`Receipt for ${item.month}`}
+                          className={styles.receipt}
+                        >
+                          Receipt
+                        </a>
+                      )}
+                      <StatusChip status={item.status} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </Card>
+          </div>
+        )}
+        <div className={styles.slots}>
+          <Card>
+            <section aria-labelledby="slots" className={styles.panel}>
+              <div className={styles.panelTop}>
+                <h2 id="slots" className={styles.panelTitle}>
+                  Draw schedule
+                </h2>
+                {fullSchedule}
+              </div>
+              <ShortSchedule items={items} />
+            </section>
+          </Card>
+        </div>
+      </div>
+    </>
+  );
 
+  return (
+    <Screen
+      title={partner.terms.name}
+      layout={isPhone ? 'form' : 'wide'}
+      nav={{ current: 'partners', partnerCode: code }}
+    >
+      {isPhone ? phone : wide}
       {showing === 'more' && (
         <Sheet title={partner.terms.name} onClose={close}>
           <Card layout="rows">
@@ -256,6 +402,16 @@ function Detail(context: PartnerContext) {
               }}
               chevron
             />
+            {canEditTerms(board) && (
+              <ListRow
+                icon="pencil"
+                tone="sunken"
+                title="Edit partner"
+                meta="Name, due day, draw day and grace"
+                href={links.edit(code)}
+                chevron
+              />
+            )}
             {board.viewer.role === 'banker' && (
               <ListRow
                 icon="key"
@@ -281,10 +437,10 @@ function Detail(context: PartnerContext) {
       {showing === 'terms' && (
         <Sheet
           title="Terms"
-          description={`Set by ${firstName(bankerOf(partner)?.name ?? 'the banker')}. They can’t change once the partner starts.`}
+          description={`Set by ${firstName(bankerOf(partner)?.name ?? 'the banker')}. The hand, the fee and the number of hands can’t change once the partner starts. Any change to the days shows in Activity.`}
           onClose={close}
         >
-          <Terms board={board} />
+          <Terms board={board} today={today} />
         </Sheet>
       )}
     </Screen>
@@ -292,5 +448,5 @@ function Detail(context: PartnerContext) {
 }
 
 export const PartnerPage = () => (
-  <PartnerScreen>{(context) => <Detail {...context} />}</PartnerScreen>
+  <PartnerScreen>{(context) => <PartnerDetail {...context} />}</PartnerScreen>
 );

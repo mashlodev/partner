@@ -43,8 +43,10 @@
   text-decoration: none;
 }
 
-.tab:hover {
-  color: var(--ink-primary);
+@media (hover: hover) {
+  .tab:hover:not([aria-current]) {
+    color: var(--ink-primary);
+  }
 }
 
 .tab[aria-current] {

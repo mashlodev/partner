@@ -80,7 +80,7 @@ function seat(
 }
 
 export function createPartner(
-  terms: Terms,
+  { earlier: _none, ...terms }: Terms,
   banker: {
     readonly id: string;
     readonly name: string;
@@ -130,7 +130,7 @@ function rankBy(order: 'trust' | 'joined', members: readonly Member[]): (id: str
 }
 
 export const setupHandlers: Handlers<SetupEvent> = {
-  'update-terms': (state, { terms }) => {
+  'update-terms': (state, { terms: { earlier: _none, ...terms } }) => {
     const problem = validateTerms(terms)[0];
     if (problem) return { error: problem };
     const resized = resizeSlots(state.slots, terms.nHands);

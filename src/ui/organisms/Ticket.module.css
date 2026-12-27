@@ -7,6 +7,12 @@
   filter: drop-shadow(var(--shadow-ticket));
 }
 
+@media (min-width: 48rem) {
+  .ticket {
+    max-width: 26.25rem;
+  }
+}
+
 /* Each part has a quarter circle cut from every corner. Stacked, they make the ticket's notches. */
 .part {
   position: relative;

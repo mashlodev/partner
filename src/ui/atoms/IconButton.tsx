@@ -7,7 +7,7 @@ interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
   readonly icon: IconName;
   /** What it does, for screen readers and voice control. */
   readonly label: string;
-  readonly tone?: 'surface' | 'sunken' | 'hero';
+  readonly tone?: 'surface' | 'sunken' | 'hero' | 'ink';
   readonly size?: 'regular' | 'compact';
 }
 

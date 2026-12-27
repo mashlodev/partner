@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { links } from '../../shell/links';
-import { Button, Card, Icon, Segmented } from '../atoms';
-import { classes } from '../classes';
-import { Hint } from '../molecules';
+import { Button, Card, Segmented } from '../atoms';
+import { ActivityRow, Hint } from '../molecules';
 import { type ActivityKind, activityDays } from '../selectors/activity';
 import { type PartnerContext, PartnerScreen } from '../templates/PartnerScreen';
 import { Screen } from '../templates/Screen';
@@ -45,16 +44,7 @@ function Log({ board, code, today }: PartnerContext) {
           <h2 className={styles.dayName}>{day}</h2>
           <Card layout="rows">
             {items.map((item) => (
-              <div key={item.id} className={styles.item}>
-                <span className={classes(styles.icon, styles[item.tone])}>
-                  <Icon name={item.icon} />
-                </span>
-                <div className={styles.words}>
-                  <p className={styles.title}>{item.title}</p>
-                  {item.meta && <p className={styles.meta}>{item.meta}</p>}
-                </div>
-                <span className={styles.time}>{item.time}</span>
-              </div>
+              <ActivityRow key={item.id} {...item} />
             ))}
           </Card>
         </section>

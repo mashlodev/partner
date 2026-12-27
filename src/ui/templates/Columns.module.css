@@ -1,0 +1,28 @@
+.columns,
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.side {
+  display: contents;
+}
+
+@media (min-width: 64rem) {
+  .withSide {
+    grid-template-columns: minmax(0, 1fr) 21.5rem;
+  }
+
+  .withSide > .side {
+    display: block;
+    height: 100%;
+  }
+}
+
+@media (min-width: 80rem) {
+  .withSide {
+    grid-template-columns: minmax(0, 1fr) 23.75rem;
+  }
+}

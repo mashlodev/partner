@@ -1,4 +1,4 @@
-import { currentPeriod, daysPastGrace, periodDates } from '../../core/dates';
+import { currentPeriod, daysPastGrace, graceIn, periodDates } from '../../core/dates';
 import { findMember, hasDrawn, liveThrows } from '../../core/ledger';
 import { arrearsMinor, memberStatus } from '../../core/status';
 import type { Partner, PlainDate } from '../../core/types';
@@ -21,6 +21,8 @@ export interface ThrowHistoryRow {
   readonly status: ChipStatus;
   /** A confirmed throw that can still be reversed. */
   readonly throwId?: string | undefined;
+  /** The latest throw for that month, whose receipt can be opened. */
+  readonly receiptId?: string | undefined;
 }
 
 /** Whether someone else can take over a member's slot, and why not. */
@@ -79,6 +81,7 @@ export function memberView(partner: Partner, id: string, today: PlainDate): Memb
         month: periodMonth(terms, period),
         text,
         status,
+        receiptId: last?.id,
         throwId: hasDrawn(partner, period)
           ? undefined
           : live.findLast((t) => t.period === period && t.status === 'confirmed')?.id,
@@ -91,14 +94,14 @@ export function memberView(partner: Partner, id: string, today: PlainDate): Memb
     (p) =>
       statusIn(p) !== 'none' &&
       (statusIn(p) === 'paid' ||
-        daysPastGrace(periodDates(terms, p).dueDate, terms.graceDays, today) > 0),
+        daysPastGrace(periodDates(terms, p).dueDate, graceIn(terms, p), today) > 0),
   );
   const onTime = closed.filter((p) => {
     const throws = live.filter((t) => t.period === p);
     const { dueDate } = periodDates(terms, p);
     return (
       leftToThrow(partner, member, p) === 0 &&
-      throws.every((t) => daysPastGrace(dueDate, terms.graceDays, t.paidOn) === 0)
+      throws.every((t) => daysPastGrace(dueDate, graceIn(terms, p), t.paidOn) === 0)
     );
   });
 
@@ -110,7 +113,9 @@ export function memberView(partner: Partner, id: string, today: PlainDate): Memb
   const drawn = mine.some((position) => hasDrawn(partner, position));
   const daysLate = Math.max(
     0,
-    ...latePeriods.map((p) => daysPastGrace(periodDates(terms, p).dueDate, terms.graceDays, today)),
+    ...latePeriods.map((p) =>
+      daysPastGrace(periodDates(terms, p).dueDate, graceIn(terms, p), today),
+    ),
   );
   const drawText = drawn ? 'has already drawn' : 'hasn’t drawn yet';
   // Matches replace-member: this month if it's still open, otherwise the next one.

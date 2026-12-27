@@ -1,4 +1,4 @@
-import { currentPeriod, daysPastGrace, periodDates } from './dates';
+import { currentPeriod, daysPastGrace, graceIn, periodDates } from './dates';
 import { dueMinor, findMember, liveDraws, liveThrows, sum, throwsOf, totalThrown } from './ledger';
 import { potMinor } from './money';
 import type { Member, Partner, PlainDate } from './types';
@@ -19,7 +19,8 @@ function statusOf(state: Partner, member: Member, period: number, today: PlainDa
   if (confirmedMinor + pendingMinor >= due) return 'pending';
 
   if (member.status === 'defaulted') return 'default';
-  const { graceDays, defaultAfterDays } = state.terms;
+  const { defaultAfterDays } = state.terms;
+  const graceDays = graceIn(state.terms, period);
   const daysLate = daysPastGrace(periodDates(state.terms, period).dueDate, graceDays, today);
   if (daysLate === 0) return 'due';
   return defaultAfterDays !== null && daysLate > defaultAfterDays ? 'default' : 'late';

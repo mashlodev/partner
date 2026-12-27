@@ -92,6 +92,25 @@ const throwFor = (memberId: string): EventBody => ({
 });
 
 describe('what is due', () => {
+  it('uses the new days from the month after they change', async () => {
+    const p = await partner();
+    await p.send(p.banker, {
+      type: 'change-terms',
+      name: OFFICE_TERMS.name,
+      dueDay: 20,
+      drawDay: 30,
+      graceDays: 5,
+    });
+    const about = async (day: string) =>
+      (await due(p, day)).filter((x) => x.startsWith('devon throw'));
+    // January keeps the 28th and 3 days. February has the 20th and 5 days.
+    expect(await about('2027-01-20')).toEqual([]);
+    expect(await about('2027-01-28')).toEqual(['devon throw-today']);
+    expect(await about('2027-02-20')).toContain('devon throw-today');
+    expect(await about('2027-02-25')).toContain('devon throw-grace');
+    expect(await about('2027-02-26')).toContain('devon throw-late');
+  });
+
   it('follows a month from the first reminder to the draw', async () => {
     const p = await partner();
     const everyone = (kind: string) => [`devon ${kind}`, `kemar ${kind}`, `marcia ${kind}`];

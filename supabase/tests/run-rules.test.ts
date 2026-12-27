@@ -176,6 +176,8 @@ it('was tried with every kind of running event', () => {
     ] as const),
     ...(['decline-swap', 'approve-swap', 'mark-default', 'replace-member', 'pause'] as const),
     'resume',
+    'change-terms',
+    'update-member',
     'delete-phone',
     'delete-name',
   ]);

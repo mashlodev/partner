@@ -15,15 +15,24 @@ export type Fee =
 export type DrawMethod = 'banker' | 'request' | 'ballot' | 'mixed';
 export type PayMethod = 'cash' | 'bank' | 'lynk' | 'other';
 
-export interface Terms {
+/** The days one month runs on, and how long after the due day a throw still counts as on time. */
+export interface MonthDays {
+  readonly dueDay: number;
+  readonly drawDay: number;
+  readonly graceDays: number;
+}
+
+export interface Terms extends MonthDays {
   readonly name: string;
   readonly currency: string;
   readonly handMinor: number;
   readonly nHands: number;
   readonly startDate: PlainDate;
-  readonly dueDay: number;
-  readonly drawDay: number;
-  readonly graceDays: number;
+  /**
+   * The days before each change made after the start, oldest first. "through" is the last period
+   * that ran on them, so a change never moves a month that has already been counted.
+   */
+  readonly earlier?: readonly (MonthDays & { readonly through: number })[];
   readonly fee: Fee;
   readonly drawMethod: DrawMethod;
   /** Slots 1 to this number only go to trusted members. */
@@ -123,6 +132,13 @@ export type Actor =
 export type KeyChange =
   'make-spare-key' | 'approve-banker-key' | 'stop-banker-key' | 'new-banker-key';
 
+/** One thing a banker changed after the start, shown to everyone. */
+export interface TermsChange {
+  readonly field: 'name' | keyof MonthDays;
+  readonly from: string | number;
+  readonly to: string | number;
+}
+
 /** Visible to every member, so it never holds phone numbers or codes. */
 export interface LogEntry {
   readonly id: string;
@@ -135,6 +151,7 @@ export interface LogEntry {
   readonly slots?: readonly number[];
   readonly reason?: string;
   readonly seed?: number;
+  readonly changes?: readonly TermsChange[];
 }
 
 export interface Partner {
@@ -226,6 +243,16 @@ export type EventBody =
     })
   | { readonly type: 'pause'; readonly reason: string }
   | { readonly type: 'resume' }
+  /** What can still change once money has moved. New days start next month. */
+  | (MonthDays & { readonly type: 'change-terms'; readonly name: string })
+  /** hasApp can only be turned on: without the app, the banker answers for them. */
+  | {
+      readonly type: 'update-member';
+      readonly memberId: string;
+      readonly name: string;
+      readonly phone?: string;
+      readonly hasApp: boolean;
+    }
   // Deleting someone's details. What they threw and drew stays.
   | { readonly type: 'delete-phone'; readonly memberId: string }
   | { readonly type: 'delete-name'; readonly memberId: string };
@@ -246,6 +273,7 @@ export type ErrorCode =
   | 'DAY_INVALID'
   | 'DRAW_ALREADY_PAID'
   | 'DRAW_NOT_FOUND'
+  | 'DUE_DAY_TOO_SOON'
   | 'FEE_INVALID'
   | 'GRACE_INVALID'
   | 'HALF_UNPAIRED'
@@ -258,9 +286,11 @@ export type ErrorCode =
   | 'NAME_REQUIRED'
   | 'NOT_ALLOWED'
   | 'THROW_NOT_CONFIRMED'
+  | 'NOTHING_CHANGED'
   | 'NOTHING_OWED'
   | 'NOTHING_TO_DELETE'
   | 'NOTHING_TO_PAY'
+  | 'NO_MONTHS_LEFT'
   | 'NO_OPEN_SLOT'
   | 'PERIOD_NOT_OPEN'
   | 'POT_SHORT'

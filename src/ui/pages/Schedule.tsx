@@ -1,3 +1,4 @@
+import { classes } from '../classes';
 import type { ScheduleItem } from '../selectors/partner';
 import styles from './PartnerPage.module.css';
 
@@ -24,6 +25,41 @@ export function Schedule({ items }: { readonly items: readonly ScheduleItem[] })
             >
               {item.state}
             </span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Every slot on one line each, for when it sits beside the rest of the partner. */
+export function ShortSchedule({ items }: { readonly items: readonly ScheduleItem[] }) {
+  const next = items.find((item) => item.state !== 'Drawn')?.position;
+  return (
+    <ol className="plain-list">
+      {items.map(({ position, names, month, state, isMine }) => (
+        <li key={position} className={classes(styles.short, isMine && styles.shortMine)}>
+          <span
+            className={classes(
+              styles.shortNumber,
+              isMine ? styles.numberMine : position === next && styles.numberNext,
+            )}
+          >
+            <span className="visually-hidden">Slot </span>
+            {String(position).padStart(2, '0')}
+          </span>
+          <span className={classes(styles.shortName, state === 'Drawn' && styles.hasDrawn)}>
+            {names}
+          </span>
+          <span className={styles.shortMonth}>{month}</span>
+          <span
+            className={classes(
+              styles.shortState,
+              state === 'Drawn' && styles.stateDrawn,
+              (state === 'Next' || state === 'Your draw') && styles.soon,
+            )}
+          >
+            {state}
           </span>
         </li>
       ))}

@@ -8,9 +8,14 @@ export function Hero({
   align = 'centre',
 }: {
   readonly children: ReactNode;
-  readonly align?: 'centre' | 'start';
+  /** split: the figures move beside the amount from a tablet up. */
+  readonly align?: 'centre' | 'start' | 'split';
 }) {
-  return <div className={classes(styles.hero, styles[align])}>{children}</div>;
+  return (
+    <div className={classes(styles.hero, styles[align], align === 'split' && styles.centre)}>
+      {children}
+    </div>
+  );
 }
 
 /** Organism part. Two or three figures in a row. */

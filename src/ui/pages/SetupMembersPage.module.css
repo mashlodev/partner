@@ -71,3 +71,50 @@
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
+
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem;
+  padding: 0.25rem;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.head > :first-child {
+  flex: 1 1 16rem;
+}
+
+.actions,
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.end {
+  justify-content: flex-end;
+}
+
+.waiting {
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.onFocus:not(:focus) {
+  position: absolute;
+  width: 1px;
+  min-width: 0;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

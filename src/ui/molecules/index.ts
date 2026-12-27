@@ -1,3 +1,4 @@
+export { ActivityRow } from './ActivityRow';
 export { Amount } from './Amount';
 export { HeroAction } from './HeroAction';
 export { KVRow } from './KVRow';
@@ -6,6 +7,7 @@ export { MemberRow } from './MemberRow';
 export { Hint } from './Hint';
 export { Notice } from './Notice';
 export { type Option, OptionGroup } from './OptionGroup';
+export { PartnerCard } from './PartnerCard';
 export { ReceiptRows } from './ReceiptRows';
 export { StatTile } from './StatTile';
 export { Stepper } from './Stepper';

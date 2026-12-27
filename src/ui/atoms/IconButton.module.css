@@ -29,6 +29,11 @@
   color: var(--ink-primary);
 }
 
+.ink {
+  background: var(--ink-primary);
+  color: var(--ink-inverse);
+}
+
 .hero {
   background: var(--hero-raised);
   color: var(--hero-ink);

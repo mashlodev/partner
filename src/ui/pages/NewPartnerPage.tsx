@@ -57,7 +57,7 @@ function BasicsPage() {
   return (
     <form noValidate onSubmit={submit}>
       <Screen title="Start a partner" footer={<Button type="submit">Continue to terms</Button>}>
-        <SetupBar step={1} backHref={links.home} />
+        <SetupBar step={1} backHref={links.home} name={terms.name} />
         <PageTitle
           title="Start a partner"
           text="You’ll be the banker. Set the terms next, then invite members."
@@ -402,10 +402,10 @@ function TermsForm({ terms, onChange, onSubmit, busy, error }: TermsFormProps) {
             </>
           }
         >
-          <SetupBar step={2} backHref={links.newPartner} />
+          <SetupBar step={2} backHref={links.newPartner} name={terms.name} />
           <PageTitle
             title="Set the terms"
-            text="Members see and accept these before they join. Locked once the partner starts."
+            text="Members see and accept these before they join. Once the partner starts, only its name, days and grace can change."
           />
           <Card layout="rows">
             {row('handMinor', 'Hand amount', formatMoney(terms.handMinor))}

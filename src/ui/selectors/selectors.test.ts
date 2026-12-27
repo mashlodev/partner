@@ -14,9 +14,12 @@ import type { Partner } from '../../core/types';
 import type { Board } from '../../shell/dataPort';
 import { demoServer } from '../../shell/demo';
 import { activityDays } from './activity';
+import { canEditMember, canEditTerms, daysPreview, fixedRows } from './edit';
+import { mainBoard, searchPartners } from './home';
 import { memberView } from './member';
 import {
   boardRows,
+  boardStats,
   filterRows,
   myDraw,
   nextThrow,
@@ -380,5 +383,61 @@ describe('setting up', () => {
     expect(mustAcceptTerms(seen(draft, 'devon'))).toBe(true);
     expect(mustAcceptTerms(seen(draft, 'kemar'))).toBe(false);
     expect(mustAcceptTerms(board)).toBe(false);
+  });
+});
+
+describe('editing a partner that has started', () => {
+  const board = seen(officeDecember());
+  const { terms } = board.partner;
+  const days = { dueDay: terms.dueDay, drawDay: terms.drawDay, graceDays: terms.graceDays };
+
+  it('is for the banker, and only while it runs', () => {
+    expect(canEditTerms(board)).toBe(true);
+    expect(canEditTerms(seen(board.partner, 'devon'))).toBe(false);
+    expect(canEditTerms(seen(officeDraft()))).toBe(false);
+    const devon = board.partner.members.find((m) => m.id === 'devon');
+    expect(devon && canEditMember(board, devon)).toBe(true);
+    expect(devon && canEditMember(seen(board.partner, 'devon'), devon)).toBe(false);
+  });
+
+  it('says what new days do before they are saved', () => {
+    expect(daysPreview(board.partner, days, TODAY)).toEqual({ kind: 'same' });
+    const changed = daysPreview(board.partner, { ...days, dueDay: 20 }, TODAY);
+    expect(changed).toMatchObject({ kind: 'changes', month: 'January' });
+    expect(changed).toHaveProperty('text', expect.stringMatching(/Wed 20 Jan.*December stays/));
+    // January's throw would be due on 28 December, before December has drawn.
+    expect(daysPreview(board.partner, { ...days, drawDay: 5 }, TODAY)).toMatchObject({
+      kind: 'refused',
+      error: { code: 'DUE_DAY_TOO_SOON', field: 'dueDay' },
+    });
+    expect(daysPreview(board.partner, { ...days, dueDay: 20 }, '2027-08-15')).toEqual({
+      kind: 'last-month',
+    });
+  });
+
+  it('lists what stays as agreed', () => {
+    expect(fixedRows(board.partner).map((row) => row.value)).toEqual([
+      'J$10,000',
+      '12',
+      'Banker assigns',
+      'None',
+    ]);
+  });
+});
+
+describe('the figures beside a wide board', () => {
+  const board = seen(officeDecember());
+
+  it('adds up to the pot', () => {
+    const stats = boardStats(board, 4, TODAY);
+    expect(stats.lines.map((line) => line.amount)).toEqual(['J$80,000', 'J$15,000', 'J$25,000']);
+    expect(stats).toMatchObject({ waitingNames: 'Andre · Tashana', drawer: 'Andre Thompson' });
+  });
+
+  it('finds people and partners by any part of a name', () => {
+    expect(mainBoard([board], TODAY)).toBe(board);
+    expect(searchPartners([board], 'PEARL', TODAY).length).toBeGreaterThan(0);
+    expect(searchPartners([board], 'zzz', TODAY)).toEqual([]);
+    expect(searchPartners([board], '  ', TODAY)).toEqual([]);
   });
 });

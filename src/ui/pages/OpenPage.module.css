@@ -74,3 +74,53 @@
   color: var(--ink-secondary);
   font-size: var(--text-sm);
 }
+
+/* Both codes on one card, on a desktop. */
+.both {
+  --code-align: start;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.625rem;
+  padding: 1.75rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-panel);
+  background: var(--bg-surface);
+}
+
+.both > [role='status']:empty {
+  display: none;
+}
+
+.heading,
+.boxLabel {
+  margin: 0;
+}
+
+.heading {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.boxLabel {
+  margin-top: 0.375rem;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.strip {
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+}
+
+.others {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.both > button {
+  margin-top: 0.75rem;
+}

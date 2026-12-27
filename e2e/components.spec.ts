@@ -63,6 +63,8 @@ test('can be used by keyboard alone, with focus always visible', async ({ page }
     ).length;
   });
   const unmarked: string[] = [];
+  // Past the link that skips to the content, which comes first.
+  await page.keyboard.press('Tab');
   for (let i = 0; i < stops; i++) {
     await page.keyboard.press('Tab');
     const seen = await page.evaluate(() => {

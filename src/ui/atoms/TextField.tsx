@@ -9,14 +9,31 @@ interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id
   readonly hint?: string | undefined;
   readonly error?: string | undefined;
   readonly icon?: IconName;
+  /** A pill for toolbars, with the label only read out. */
+  readonly compact?: boolean;
 }
 
 /** Atom. A labelled text box on its own card, with a hint beside the label and any error below. */
-export function TextField({ label, hint, error, icon, className, ...input }: TextFieldProps) {
+export function TextField({
+  label,
+  hint,
+  error,
+  icon,
+  compact = false,
+  className,
+  ...input
+}: TextFieldProps) {
   const id = useId();
   const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ');
   return (
-    <div className={classes(styles.field, error !== undefined && styles.invalid, className)}>
+    <div
+      className={classes(
+        styles.field,
+        compact && styles.compact,
+        error !== undefined && styles.invalid,
+        className,
+      )}
+    >
       <div className={styles.top}>
         <label htmlFor={id} className={styles.label}>
           {label}

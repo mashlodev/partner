@@ -1,97 +1,21 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import type { CoreError, EventBody } from '../../core/types';
 import { links } from '../../shell/links';
-import { useServices } from '../../shell/services';
 import { Button } from '../atoms';
 import { errorText } from '../copy/errors';
 import { Hint, Notice } from '../molecules';
 import { SlotList } from '../organisms';
-import { setupRows, withChanges } from '../selectors/setup';
+import { setupRows } from '../selectors/setup';
 import { type PartnerContext, MessageScreen, PartnerScreen } from '../templates/PartnerScreen';
 import { Screen } from '../templates/Screen';
 import { TopBar } from '../templates/TopBar';
 import styles from './ArrangePage.module.css';
+import { type DrawOrder, useDrawOrder } from './useDrawOrder';
 
-/** Changes are tried out here first. Nothing is sent until "Save draw order". */
-function Arrange({ board, code, sender }: PartnerContext) {
-  const navigate = useNavigate();
-  const { clock } = useServices();
-  const [changes, setChanges] = useState<readonly EventBody[]>([]);
-  const [refused, setRefused] = useState<CoreError | null>(null);
-  const [said, setSaid] = useState('');
-  const { send, busy, error } = sender;
-  const back = links.setup(3, code);
-  if (board.partner.status !== 'draft')
-    return (
-      <MessageScreen
-        title="Already started"
-        text="After the start, two members can swap draws if both agree."
-        href={links.board(code)}
-        action="Go to the board"
-      />
-    );
-  const preview = withChanges(board.partner, changes, clock.now());
-  const partner = 'error' in preview ? board.partner : preview.partner;
-  const { lockedSlots } = partner.terms;
-
-  function attempt(change: EventBody, message = ''): boolean {
-    const next = [...changes, change];
-    const result = withChanges(board.partner, next, clock.now());
-    setSaid(message);
-    if ('error' in result) {
-      setRefused(result.error);
-      return false;
-    }
-    setRefused(null);
-    setChanges(next);
-    return true;
-  }
-  async function save() {
-    for (const change of changes) {
-      if (!(await send(change))) return;
-      setChanges((left) => left.slice(1));
-    }
-    void navigate(`/new/3/${code}`);
-  }
-
+/** Ways to set the whole order at once, and what came of the last one. */
+export function OrderTools({ order }: { readonly order: DrawOrder }) {
+  const { attempt, partner, said } = order;
   return (
-    <Screen
-      title="Draw order"
-      footer={
-        <>
-          <Button busy={busy} onClick={() => void save()}>
-            Save draw order
-          </Button>
-          <Hint>
-            Members see the order when the partner starts. After that, swaps need both members to
-            agree.
-          </Hint>
-        </>
-      }
-    >
-      <TopBar
-        title="Draw order"
-        backHref={back}
-        end={
-          changes.length > 0 && (
-            <Button
-              variant="link"
-              size="small"
-              onClick={() => {
-                setChanges([]);
-                setRefused(null);
-                setSaid('Put back as it was');
-              }}
-            >
-              Reset
-            </Button>
-          )
-        }
-      />
-      <Hint>
-        Drag a member by the dots, or press the dots for arrows. Dates update as you move people.
-      </Hint>
+    <>
       <div className={styles.sorts}>
         <Button
           variant="secondary"
@@ -118,7 +42,7 @@ function Arrange({ board, code, sender }: PartnerContext) {
             attempt(
               {
                 type: 'ballot',
-                pinned: Array.from({ length: lockedSlots }, (_, i) => i + 1),
+                pinned: Array.from({ length: partner.terms.lockedSlots }, (_, i) => i + 1),
                 seed: crypto.getRandomValues(new Uint32Array(1))[0] ?? 0,
               },
               'The rest were drawn at random',
@@ -131,14 +55,68 @@ function Arrange({ board, code, sender }: PartnerContext) {
       <p role="status" className={styles.said}>
         {said}
       </p>
-      {(refused ?? error) && (
-        <Notice title="That order isn’t allowed">
-          {errorText((refused ?? error) as CoreError)}
-        </Notice>
-      )}
+    </>
+  );
+}
+
+/** Nothing is sent until "Save draw order". */
+function Arrange({ board, code, sender }: PartnerContext) {
+  const navigate = useNavigate();
+  const order = useDrawOrder(board.partner, sender, false);
+  const { busy, error } = sender;
+  const back = links.setup(3, code);
+  if (board.partner.status !== 'draft')
+    return (
+      <MessageScreen
+        title="Already started"
+        text="After the start, two members can swap draws if both agree."
+        href={links.board(code)}
+        action="Go to the board"
+      />
+    );
+  const problem = order.refused ?? error;
+
+  return (
+    <Screen
+      title="Draw order"
+      footer={
+        <>
+          <Button
+            busy={busy}
+            onClick={() =>
+              void order.save().then((isSaved) => {
+                if (isSaved) void navigate(`/new/3/${code}`);
+              })
+            }
+          >
+            Save draw order
+          </Button>
+          <Hint>
+            Members see the order when the partner starts. After that, swaps need both members to
+            agree.
+          </Hint>
+        </>
+      }
+    >
+      <TopBar
+        title="Draw order"
+        backHref={back}
+        end={
+          order.hasChanges && (
+            <Button variant="link" size="small" onClick={order.reset}>
+              Reset
+            </Button>
+          )
+        }
+      />
+      <Hint>
+        Drag a member by the dots, or press the dots for arrows. Dates update as you move people.
+      </Hint>
+      <OrderTools order={order} />
+      {problem && <Notice title="That order isn’t allowed">{errorText(problem)}</Notice>}
       <SlotList
-        rows={setupRows(board, partner)}
-        onMove={(from, to) => attempt({ type: 'move-slot', from, to })}
+        rows={setupRows(board, order.partner)}
+        onMove={(from, to) => order.attempt({ type: 'move-slot', from, to })}
       />
     </Screen>
   );

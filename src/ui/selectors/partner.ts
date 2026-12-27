@@ -1,5 +1,5 @@
 import { canDeleteName, isFormerName } from '../../core/detailEvents';
-import { currentPeriod, daysBetween, periodDates } from '../../core/dates';
+import { addDays, currentPeriod, daysBetween, graceIn, periodDates } from '../../core/dates';
 import {
   dueMinor,
   findMember,
@@ -258,16 +258,22 @@ export const DRAW_METHODS = {
   mixed: 'Mixed',
 } as const;
 
-/** The terms a member accepts (FR-04), as label and value. */
-export function termsRows(terms: Terms): readonly { label: string; value: string }[] {
+/** The terms a member accepts (FR-04), as label and value. New days say when they begin. */
+export function termsRows(
+  terms: Terms,
+  today?: PlainDate,
+): readonly { label: string; value: string }[] {
+  const last = terms.earlier?.at(-1);
+  const isComing = last && today !== undefined && last.through >= currentPeriod(terms, today);
+  const from = isComing ? `, from ${periodMonth(terms, last.through + 1)}` : '';
   return [
     { label: 'Hand amount', value: formatMoney(terms.handMinor) },
     { label: 'Runs', value: `${runsText(terms)} · monthly` },
     {
       label: 'Throw due',
-      value: `${ordinal(terms.dueDay)} · ${plural(terms.graceDays, 'day')} grace`,
+      value: `${ordinal(terms.dueDay)} · ${plural(terms.graceDays, 'day')} grace${from}`,
     },
-    { label: 'Draw day', value: `${ordinal(terms.drawDay)} of each month` },
+    { label: 'Draw day', value: `${ordinal(terms.drawDay)} of each month${from}` },
     { label: 'Draw order', value: DRAW_METHODS[terms.drawMethod] },
     { label: 'Banker’s fee', value: feeText(terms.fee) },
   ];
@@ -332,6 +338,9 @@ export interface BoardRow {
   readonly fullName: string;
   readonly name: string;
   readonly meta: string;
+  /** For the table, where the date has its own column. */
+  readonly detail: string;
+  readonly date: string;
   readonly amount: string;
   readonly status: ChipStatus;
   /** The throw waiting for the banker, if there is one. */
@@ -363,6 +372,14 @@ export function boardRows(board: Board, period: number, today: PlainDate): Board
         name: nameFor(board, member.id),
         fullName: member.name,
         meta: `${formatHands(member.halves)} · ${how}`,
+        detail: [formatHands(member.halves), last && methodName(last.method)]
+          .filter(Boolean)
+          .join(' · '),
+        date: oldest
+          ? `${oldest.month.slice(0, 3)} owed`
+          : last
+            ? formatDate(last.paidOn, 'day-month')
+            : '',
         amount: formatMoney(dueMinor(partner, member, period)),
         status: isBehind ? standing : now,
         pendingId: throws.find((t) => t.status === 'pending')?.id,
@@ -371,6 +388,65 @@ export function boardRows(board: Board, period: number, today: PlainDate): Board
   });
   const rank = (row: BoardRow) => URGENCY.indexOf(row.status);
   return rows.sort((a, b) => rank(a) - rank(b));
+}
+
+export const isUnpaid = ({ status }: BoardRow): boolean =>
+  status !== 'paid' && status !== 'pending';
+
+export interface BoardStats {
+  readonly pot: PotView;
+  /** One line for each part of the pot: what it's called, how much, and how many people. */
+  readonly lines: readonly {
+    readonly key: PotView['parts'][number]['key'];
+    readonly label: string;
+    readonly amount: string;
+    readonly members: string;
+  }[];
+  readonly waitingNames: string;
+  /** "Due Mon 28 Dec · grace to Thu 31 Dec" */
+  readonly dueText: string;
+  readonly drawText: string;
+  readonly drawAmount: string;
+  readonly drawer: string;
+  readonly drawSlot: string;
+}
+
+/** The figures over the board, and beside Home on a wide screen. */
+export function boardStats(board: Board, period: number, today: PlainDate): BoardStats {
+  const { partner } = board;
+  const summary = periodSummary(partner, period, today);
+  const rows = boardRows(board, period, today);
+  const { dueDate, drawDate } = periodDates(partner.terms, period);
+  const grace = graceIn(partner.terms, period);
+  const waiting = rows.filter((row) => row.status === 'pending').map((row) => firstName(row.name));
+  const line = (
+    key: BoardStats['lines'][number]['key'],
+    label: string,
+    minor: number,
+    count: number,
+  ) => ({ key, label, amount: formatMoney(minor), members: plural(count, 'member') });
+  return {
+    pot: potView(partner, period, today),
+    lines: [
+      line('paid', 'Confirmed', summary.confirmedMinor, summary.counts.paid),
+      line('pending', 'To confirm', summary.pendingMinor, waiting.length),
+      line('unpaid', 'Not thrown yet', summary.unpaidMinor, rows.filter(isUnpaid).length),
+    ],
+    waitingNames:
+      waiting.length > 3
+        ? `${waiting.slice(0, 2).join(' · ')} and ${String(waiting.length - 2)} more`
+        : waiting.join(' · '),
+    dueText: [
+      `Due ${formatDate(dueDate, 'day')}`,
+      grace > 0 && `grace to ${formatDate(addDays(dueDate, grace), 'day')}`,
+    ]
+      .filter(Boolean)
+      .join(' · '),
+    drawText: formatDate(drawDate, 'day'),
+    drawAmount: formatMoney(schedule(partner)[period - 1]?.netMinor ?? 0),
+    drawer: slotNames(board, period),
+    drawSlot: `slot ${String(period).padStart(2, '0')}`,
+  };
 }
 
 export type BoardFilter = 'all' | 'paid' | 'pending' | 'unpaid';
@@ -382,10 +458,7 @@ export function filterRows(
 ): readonly BoardRow[] {
   const wanted = search.trim().toLowerCase();
   const matches = (row: BoardRow) =>
-    filter === 'all' ||
-    (filter === 'unpaid'
-      ? row.status !== 'paid' && row.status !== 'pending'
-      : row.status === filter);
+    filter === 'all' || (filter === 'unpaid' ? isUnpaid(row) : row.status === filter);
   return rows.filter((row) => matches(row) && row.name.toLowerCase().includes(wanted));
 }
 

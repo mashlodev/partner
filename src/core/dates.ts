@@ -1,4 +1,4 @@
-import type { Instant, PlainDate, Terms } from './types';
+import type { Instant, MonthDays, PlainDate, Terms } from './types';
 
 interface YearMonthDay {
   readonly year: number;
@@ -6,7 +6,7 @@ interface YearMonthDay {
   readonly day: number;
 }
 
-type Calendar = Pick<Terms, 'startDate' | 'dueDay' | 'drawDay'>;
+type Calendar = Pick<Terms, 'startDate' | 'dueDay' | 'drawDay' | 'earlier'>;
 
 const isLeap = (year: number) => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
 
@@ -78,6 +78,13 @@ export function addDays(date: PlainDate, days: number): PlainDate {
   return write(year, month, day);
 }
 
+/** The days a period runs on, which may be from before the banker changed them. */
+export const daysIn = <T extends Pick<Terms, 'earlier'>>(terms: T, period: number) =>
+  terms.earlier?.find(({ through }) => period <= through) ?? terms;
+
+export const graceIn = (terms: MonthDays & Pick<Terms, 'earlier'>, period: number): number =>
+  daysIn(terms, period).graceDays;
+
 /**
  * Period 1 draws on the first draw day on or after the start date. Each throw is due on the last
  * due day on or before its draw. Both use the month's last day when the month is too short.
@@ -87,11 +94,13 @@ export function periodDates(
   period: number,
 ): { readonly dueDate: PlainDate; readonly drawDate: PlainDate } {
   const startMonth = monthIndexOf(read(terms.startDate));
-  const skip = dayInMonth(startMonth, terms.drawDay) < terms.startDate ? 1 : 0;
+  const { dueDay, drawDay } = daysIn(terms, period);
+  // Always from the first draw day, so a later change can't shift every month along.
+  const skip = dayInMonth(startMonth, daysIn(terms, 1).drawDay) < terms.startDate ? 1 : 0;
   const drawMonth = startMonth + skip + period - 1;
-  const drawDate = dayInMonth(drawMonth, terms.drawDay);
-  const sameMonth = dayInMonth(drawMonth, terms.dueDay);
-  const dueDate = sameMonth <= drawDate ? sameMonth : dayInMonth(drawMonth - 1, terms.dueDay);
+  const drawDate = dayInMonth(drawMonth, drawDay);
+  const sameMonth = dayInMonth(drawMonth, dueDay);
+  const dueDate = sameMonth <= drawDate ? sameMonth : dayInMonth(drawMonth - 1, dueDay);
   return { dueDate, drawDate };
 }
 

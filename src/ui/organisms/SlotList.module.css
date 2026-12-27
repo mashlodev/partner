@@ -114,3 +114,56 @@
 .active .grip {
   margin-inline-end: -0.375rem;
 }
+
+.date {
+  color: var(--ink-secondary);
+  font-size: var(--text-md);
+}
+
+.extra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 9.5rem;
+}
+
+@media (min-width: 48rem) {
+  .grip {
+    order: -1;
+    margin-inline: -0.75rem -0.5rem;
+  }
+
+  .active .grip {
+    margin-inline: -0.75rem -0.5rem;
+  }
+
+  .active {
+    margin: 0 0.875rem;
+    padding-inline: 0;
+    border-color: transparent;
+    border-radius: 0;
+    background: var(--bg-sunken);
+  }
+
+  .row:first-child.active {
+    border-top-color: transparent;
+  }
+}
+
+/* With a mouse the arrows wait for the row to be pointed at. A keyboard finds them all the same. */
+@media (min-width: 80rem) and (hover: hover) {
+  .arrows {
+    opacity: 0;
+  }
+
+  .row:hover {
+    background: var(--bg-sunken);
+  }
+
+  .row:hover .arrows,
+  .row:focus-within .arrows {
+    opacity: 1;
+  }
+}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { EditDetailsSheet } from './EditDetailsSheet';
 import { useParams } from 'react-router';
 import { findMember } from '../../core/ledger';
 import { links } from '../../shell/links';
@@ -7,6 +8,7 @@ import { errorText } from '../copy/errors';
 import { firstName } from '../format';
 import { Hint, KVRow, Notice } from '../molecules';
 import { Sheet } from '../organisms';
+import { canEditMember } from '../selectors/edit';
 import { deletionOf, viewerOf } from '../selectors/partner';
 import { type PartnerContext, MessageScreen, PartnerScreen } from '../templates/PartnerScreen';
 import { Screen } from '../templates/Screen';
@@ -18,6 +20,7 @@ type Asking = 'delete-phone' | 'delete-name';
 function Details({ board, code, sender }: PartnerContext) {
   const { id = '' } = useParams();
   const [asking, setAsking] = useState<Asking | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
   const { partner } = board;
   const { send, busy, error, clearError } = sender;
   const member = findMember(partner, id);
@@ -48,7 +51,16 @@ function Details({ board, code, sender }: PartnerContext) {
 
   return (
     <Screen title={title}>
-      <TopBar title={title} backHref={isMe ? links.profile : links.member(code, id)} />
+      <TopBar
+        title={title}
+        backHref={
+          isMe
+            ? links.profile
+            : partner.status === 'draft'
+              ? links.setup(3, code)
+              : links.member(code, id)
+        }
+      />
       <Section title={partner.terms.name}>
         <Card layout="rows">
           <dl style={{ margin: 0 }}>
@@ -60,6 +72,16 @@ function Details({ board, code, sender }: PartnerContext) {
           </dl>
         </Card>
       </Section>
+      {canEditMember(board, member) && (
+        <Button
+          onClick={() => {
+            clearError();
+            setIsEditing(true);
+          }}
+        >
+          Edit {whose} details
+        </Button>
+      )}
       {member.phone !== undefined && (
         <Button variant="secondary" onClick={ask('delete-phone')}>
           Delete {whose} phone number
@@ -79,6 +101,17 @@ function Details({ board, code, sender }: PartnerContext) {
       <Hint>
         <a href={links.privacy}>What we keep and who sees it</a>
       </Hint>
+      {isEditing && (
+        <EditDetailsSheet
+          member={member}
+          whose={whose}
+          sender={sender}
+          onClose={() => {
+            clearError();
+            setIsEditing(false);
+          }}
+        />
+      )}
       {asking && (
         <Sheet
           title={

@@ -1,20 +1,32 @@
-import { type PointerEvent, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Icon, IconButton, SlotTile, Tag } from '../atoms';
 import { classes } from '../classes';
 import type { SetupRow } from '../selectors/setup';
+import { useBreakpoint } from '../useBreakpoint';
 import styles from './SlotList.module.css';
 
 interface SlotListProps {
   readonly rows: readonly SetupRow[];
   /** Returns whether the move was allowed. */
   readonly onMove: (from: number, to: number) => boolean;
+  /** Anything else to do with a slot, at the end of its row. Only where rows are wide. */
+  readonly endOf?: (row: SetupRow) => ReactNode;
 }
 
 /**
- * Organism. The draw order. Drag a row by its handle, or press the handle to show up and down
- * buttons, which do the same with a keyboard, a switch or a screen reader.
+ * Organism. The draw order. Drag a row by its handle, or use the up and down buttons, which do
+ * the same with a keyboard, a switch or a screen reader. A phone shows them once the handle is
+ * pressed. Alt with an arrow key moves the row that has focus.
  */
-export function SlotList({ rows, onMove }: SlotListProps) {
+export function SlotList({ rows, onMove, endOf }: SlotListProps) {
+  const isPhone = useBreakpoint() === 'phone';
   const list = useRef<HTMLOListElement>(null);
   const [active, setActive] = useState<number | null>(null);
   const [drag, setDrag] = useState<{ readonly from: number; readonly over: number } | null>(null);
@@ -41,9 +53,14 @@ export function SlotList({ rows, onMove }: SlotListProps) {
     setSaid(`${row.names} now in slot ${String(to)}, ${target.drawDay}`);
     return true;
   }
-  function step(from: number, by: 1 | -1) {
-    if (move(from, from + by)) pressed.current = { at: from + by, name: by < 0 ? 'up' : 'down' };
+  function step(from: number, by: 1 | -1, name = by < 0 ? 'up' : 'down') {
+    if (move(from, from + by)) pressed.current = { at: from + by, name };
   }
+  const keys = (position: number) => (event: KeyboardEvent<HTMLElement>) => {
+    if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+    event.preventDefault();
+    step(position, event.key === 'ArrowUp' ? -1 : 1, event.currentTarget.dataset.move);
+  };
 
   function rowAt(y: number): number {
     const items = [...(list.current?.querySelectorAll<HTMLElement>('[data-slot]') ?? [])];
@@ -109,9 +126,16 @@ export function SlotList({ rows, onMove }: SlotListProps) {
                     )}
                     {row.isNoApp && <Tag>No app</Tag>}
                   </span>
-                  <span className={styles.detail}>{row.detail}</span>
+                  <span className={styles.detail}>
+                    {isPhone
+                      ? row.detail
+                      : row.memberIds.length > 0
+                        ? row.meta
+                        : 'Waiting for a member'}
+                  </span>
                 </span>
-                {active === row.position && !drag && (
+                {!isPhone && <span className={styles.date}>{row.drawFull}</span>}
+                {(active === row.position || !isPhone) && !drag && (
                   <span className={styles.arrows}>
                     <IconButton
                       icon="chevron-up"
@@ -119,6 +143,7 @@ export function SlotList({ rows, onMove }: SlotListProps) {
                       size="compact"
                       tone="sunken"
                       data-move="up"
+                      onKeyDown={keys(row.position)}
                       aria-disabled={row.position === 1}
                       onClick={() => {
                         step(row.position, -1);
@@ -130,6 +155,7 @@ export function SlotList({ rows, onMove }: SlotListProps) {
                       size="compact"
                       tone="sunken"
                       data-move="down"
+                      onKeyDown={keys(row.position)}
                       aria-disabled={row.position === rows.length}
                       onClick={() => {
                         step(row.position, 1);
@@ -137,13 +163,16 @@ export function SlotList({ rows, onMove }: SlotListProps) {
                     />
                   </span>
                 )}
+                {endOf && <span className={styles.extra}>{endOf(row)}</span>}
               </span>
               <button
                 type="button"
                 aria-label={`Move ${row.names}, slot ${String(row.position)}`}
-                aria-expanded={active === row.position}
+                data-move="grip"
+                aria-expanded={isPhone ? active === row.position : undefined}
                 className={styles.grip}
                 {...drags(row.position)}
+                onKeyDown={keys(row.position)}
                 onClick={() => {
                   if (!dragged.current) setActive(active === row.position ? null : row.position);
                   dragged.current = false;

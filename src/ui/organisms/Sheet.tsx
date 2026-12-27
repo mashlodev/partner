@@ -1,5 +1,6 @@
 import { type ReactNode, useId, useLayoutEffect, useRef } from 'react';
 import { IconButton } from '../atoms';
+import { classes } from '../classes';
 import styles from './Sheet.module.css';
 
 interface SheetProps {
@@ -7,13 +8,16 @@ interface SheetProps {
   readonly description?: ReactNode;
   readonly onClose: () => void;
   readonly children: ReactNode;
+  /** From a tablet up: a centred box, a drawer at the side, or only what's inside it. */
+  readonly shape?: 'modal' | 'drawer' | 'ticket';
 }
 
 /**
- * Organism. A panel that rises over the screen. It is a native modal dialog, so the browser keeps
- * focus inside and hands it back to the button that opened it. Show it by rendering it.
+ * Organism. Rises from the bottom of a phone, and opens over the page on anything wider. It is a
+ * native modal dialog, so the browser keeps focus inside and hands it back to the button that
+ * opened it. Show it by rendering it.
  */
-export function Sheet({ title, description, onClose, children }: SheetProps) {
+export function Sheet({ title, description, onClose, children, shape = 'modal' }: SheetProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
   const close = useRef(onClose);
@@ -47,7 +51,7 @@ export function Sheet({ title, description, onClose, children }: SheetProps) {
       ref={dialog}
       aria-labelledby={`${id}-title`}
       aria-describedby={description ? `${id}-text` : undefined}
-      className={styles.sheet}
+      className={classes(styles.sheet, styles[shape])}
     >
       <div className={styles.content}>
         <span aria-hidden="true" className={styles.handle} />

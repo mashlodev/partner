@@ -35,6 +35,7 @@ export const ICON_NAMES = [
   'message',
   'minus',
   'more',
+  'pencil',
   'phone',
   'plus',
   'printer',

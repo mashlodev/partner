@@ -66,13 +66,15 @@
   font-size: var(--text-sm);
 }
 
-.button:hover:not(:disabled) {
-  opacity: 0.88;
-}
+@media (hover: hover) {
+  .button:hover:not(:disabled) {
+    opacity: 0.88;
+  }
 
-.link:hover:not(:disabled) {
-  opacity: 1;
-  text-decoration: underline;
+  .link:hover:not(:disabled) {
+    opacity: 1;
+    text-decoration: underline;
+  }
 }
 
 .button:disabled,

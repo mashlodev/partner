@@ -12,15 +12,18 @@ import { scheduleItems, termsRows } from '../selectors/partner';
 import { reviewOf } from '../selectors/setup';
 import { type PartnerContext, MessageScreen, PartnerScreen } from '../templates/PartnerScreen';
 import { Screen } from '../templates/Screen';
-import { Section, TopBar } from '../templates/TopBar';
+import { PageTitle, Section, TopBar } from '../templates/TopBar';
+import { useBreakpoint } from '../useBreakpoint';
 import { KeySheet } from './KeySheet';
 import { Schedule } from './Schedule';
+import { SetupBar } from './SetupBar';
 import styles from './ReviewPage.module.css';
 
 function Review(context: PartnerContext) {
   const { board, code, today, sender } = context;
   const navigate = useNavigate();
   const [hasStarted, setHasStarted] = useState(false);
+  const isPhone = useBreakpoint() === 'phone';
   const { partner } = board;
   const { send, busy, error } = sender;
   const key = useSavedPartners().find((p) => p.partnerCode === code)?.bankerKey ?? '';
@@ -56,15 +59,25 @@ function Review(context: PartnerContext) {
           ) : (
             <ButtonLink href={links.setup(3, code)}>Go back and fix</ButtonLink>
           )}
-          <Hint>The terms, members and draw order lock once it starts.</Hint>
+          <Hint>
+            The hand, the fee and the draw order lock once it starts. You can still change the name,
+            the days and people’s details.
+          </Hint>
         </>
       }
     >
-      <TopBar
-        title="Review"
-        backHref={links.setup(3, code)}
-        end={isReady ? 'Ready' : 'Not ready'}
-      />
+      {isPhone ? (
+        <TopBar
+          title="Review"
+          backHref={links.setup(3, code)}
+          end={isReady ? 'Ready' : 'Not ready'}
+        />
+      ) : (
+        <>
+          <SetupBar step={4} backHref={links.setup(3, code)} name={partner.terms.name} />
+          <PageTitle title="Review" text="Check it with your members before you start." />
+        </>
+      )}
       <Hero align="start">
         <div className={styles.top}>
           <p className={styles.name}>{partner.terms.name}</p>

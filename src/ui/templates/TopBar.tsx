@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { IconLink } from '../atoms';
+import { Button, ButtonLink, type IconName, IconLink } from '../atoms';
+import { classes } from '../classes';
 import styles from './TopBar.module.css';
 
 interface TopBarProps {
@@ -39,6 +40,80 @@ export function TopBar({
       <Title className={styles.title}>{title}</Title>
       <span className={styles.end}>{end}</span>
     </div>
+  );
+}
+
+/** Template part. The top of a screen beside a rail or sidebar: back, the title, and its actions. */
+export function WideHeader({
+  title,
+  tag,
+  text,
+  backHref,
+  backLabel = 'Back',
+  isHeading = true,
+  children,
+}: Pick<TopBarProps, 'title' | 'backHref' | 'backLabel' | 'isHeading'> & {
+  readonly tag?: ReactNode;
+  readonly text?: string;
+  readonly children?: ReactNode;
+}) {
+  const Title = isHeading ? 'h1' : 'p';
+  return (
+    <div className={styles.wide}>
+      {backHref !== undefined && <IconLink icon="chevron-left" label={backLabel} href={backHref} />}
+      <div className={styles.wideWords}>
+        <div className={styles.titleLine}>
+          <Title className={styles.wideTitle}>{title}</Title>
+          {tag}
+        </div>
+        {text && <p className={styles.text}>{text}</p>}
+      </div>
+      {children && <div className={styles.actions}>{children}</div>}
+    </div>
+  );
+}
+
+/** Template part. One action in a wide header. Beside a rail, the lesser ones shrink to an icon. */
+export function HeaderAction({
+  icon,
+  label,
+  href,
+  onClick,
+  primary = false,
+  alwaysNamed = primary,
+  outside = false,
+}: {
+  readonly icon: IconName;
+  readonly label: string;
+  readonly href?: string;
+  readonly onClick?: () => void;
+  readonly primary?: boolean;
+  /** Keeps its words beside a rail as well, for when the icon doesn't explain itself. */
+  readonly alwaysNamed?: boolean;
+  /** Opens another site or app. */
+  readonly outside?: boolean;
+}) {
+  const look = {
+    icon,
+    size: 'medium',
+    variant: primary ? 'primary' : 'secondary',
+    className: classes(styles.action, !alwaysNamed && styles.short),
+  } as const;
+  const words = <span className={styles.actionLabel}>{label}</span>;
+  if (href === undefined)
+    return (
+      <Button {...look} onClick={onClick}>
+        {words}
+      </Button>
+    );
+  return (
+    <ButtonLink
+      {...look}
+      href={href}
+      {...(outside && { target: '_blank', rel: 'noopener noreferrer' })}
+    >
+      {words}
+    </ButtonLink>
   );
 }
 

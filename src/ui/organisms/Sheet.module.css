@@ -60,6 +60,88 @@
   font-size: var(--text-sm);
 }
 
+@media (min-width: 48rem) {
+  /* White here, so what sits inside swaps white cards for grey ones and fields get an edge. */
+  .sheet {
+    --card-bg: var(--bg-sunken);
+    --field-edge: var(--line-control);
+
+    max-width: 32.5rem;
+    margin: auto;
+    border: 1px solid var(--bg-surface);
+    border-radius: var(--radius-panel);
+    background: var(--bg-surface);
+  }
+
+  .content {
+    padding: 1.375rem 1.5rem 1.5rem;
+  }
+
+  .handle {
+    display: none;
+  }
+
+  .drawer .content {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+  }
+
+  .drawer {
+    width: 25rem;
+    height: calc(100dvh - 1.5rem);
+    max-height: none;
+    margin: 0.75rem 0.75rem 0.75rem auto;
+  }
+
+  .ticket {
+    max-width: 26.25rem;
+    padding: 1rem 0;
+    border: 0;
+    background: none;
+  }
+
+  .ticket .content {
+    position: relative;
+    padding: 0;
+  }
+
+  .ticket .top {
+    position: absolute;
+    inset: 0.875rem 0.875rem auto;
+    z-index: 1;
+    justify-content: end;
+  }
+
+  .ticket .words {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .sheet[open] {
+    animation-name: appear;
+  }
+
+  .drawer[open] {
+    animation-name: slide;
+  }
+}
+
+@keyframes appear {
+  from {
+    transform: translateY(0.75rem);
+  }
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(100%);
+  }
+}
+
 @keyframes rise {
   from {
     transform: translateY(100%);

@@ -1,4 +1,20 @@
-import { check, expect, follow, h1, openAs, press, test, visit } from './app';
+import {
+  check,
+  closeReceipt,
+  confirming,
+  expect,
+  follow,
+  h1,
+  hasSidePanel,
+  inMain,
+  isPhone,
+  openAs,
+  panel,
+  press,
+  receipt,
+  test,
+  visit,
+} from './app';
 
 test('Banker · set up a partner', async ({ page }) => {
   await page.goto('./');
@@ -34,7 +50,7 @@ test('Banker · set up a partner', async ({ page }) => {
   const locks = page.getByText('Trusted members only');
   await expect(locks).toHaveCount(0);
   for (const count of [2, 0]) {
-    await follow(page, 'Back');
+    await follow(inMain(page), 'Back');
     await h1(page, 'Set the terms');
     await lock.click();
     await check(page);
@@ -42,8 +58,8 @@ test('Banker · set up a partner', async ({ page }) => {
     await h1(page, 'Members & draw order');
     await expect(locks).toHaveCount(count);
   }
-  await press(page, 'Add member');
-  const sheet = page.getByRole('dialog');
+  if (!hasSidePanel(page)) await press(page, 'Add member');
+  const sheet = panel(page, 'Add a member');
   await sheet.getByLabel('Full name').fill('Winston Clarke');
   await check(page);
   await press(sheet, 'Add to slot 2');
@@ -75,15 +91,15 @@ test('Banker · set up a partner', async ({ page }) => {
 
 test('Banker · confirm and pay out, then the drawer confirms', async ({ page }) => {
   await openAs(page, 'banker');
-  await follow(page, 'Board');
+  await follow(inMain(page), 'Board');
   await h1(page, 'December throws');
   await check(page);
   await press(page, 'Confirm throw from Andre Thompson');
-  await expect(page.getByRole('dialog', { name: 'Andre Thompson' })).toBeVisible();
+  await expect(confirming(page, 'Andre Thompson')).toBeVisible();
   await check(page);
   await press(page, 'Confirm throw');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByText('J$90,000')).toBeVisible();
+  await expect(confirming(page, 'Andre Thompson')).toHaveCount(0);
+  await expect(page.getByText('J$90,000', { exact: true })).toBeVisible();
 
   await press(page, 'Confirm throw from Tashana Reid');
   await press(page, 'Reject');
@@ -101,7 +117,7 @@ test('Banker · confirm and pay out, then the drawer confirms', async ({ page })
   await check(page);
   await page.keyboard.press('Escape');
 
-  await follow(page, /^Draw Wed 30 Dec/);
+  await follow(page, isPhone(page) ? /^Draw Wed 30 Dec/ : 'Pay the draw');
   await h1(page, 'Pay the December draw');
   await check(page);
   await press(page, 'Pay it short');
@@ -111,8 +127,9 @@ test('Banker · confirm and pay out, then the drawer confirms', async ({ page })
   );
   await page.getByLabel('Why are you paying it short?').fill('Three throws are still to come');
   await press(page, 'Pay it short');
-  await h1(page, 'Draw receipt');
+  await receipt(page, 'Draw receipt');
   await check(page);
+  if (!isPhone(page)) await closeReceipt(page);
 
   // Andre, on the same phone for the sake of the test.
   await visit(page, '/j/OFC4M8T-ANDRE4');
@@ -125,7 +142,7 @@ test('Banker · confirm and pay out, then the drawer confirms', async ({ page })
   await press(page, 'Tell Marcia');
   await expect(page.getByText(/Only half arrived/)).toBeVisible();
   await press(page, 'Yes, I got it');
-  await h1(page, 'Draw receipt');
+  await receipt(page, 'Draw receipt');
   await expect(page.getByText('Received', { exact: true })).toBeVisible();
   await check(page);
 });
@@ -134,7 +151,9 @@ test('Banker · a member who leaves has to be replaced', async ({ page }) => {
   await openAs(page, 'banker');
   await visit(page, '/p/OFC4M8T/board');
   await follow(page, 'Rushane Clarke');
-  await h1(page, 'Rushane Clarke');
+  const member = (name: string) =>
+    isPhone(page) ? h1(page, name) : expect(panel(page, name)).toBeVisible();
+  await member('Rushane Clarke');
   await expect(page.getByRole('button', { name: /remove/i })).toHaveCount(0);
   await check(page);
   await press(page, /^Replace member/);
@@ -145,7 +164,7 @@ test('Banker · a member who leaves has to be replaced', async ({ page }) => {
   await press(page, 'Replace Rushane');
   await expect(page.getByRole('dialog', { name: 'Simone is in slot 9' })).toBeVisible();
   await press(page, 'Done');
-  await h1(page, 'Simone Palmer');
+  await member('Simone Palmer');
   await check(page);
 
   // Someone who has drawn can't be replaced, and the screen says why.
@@ -190,13 +209,18 @@ test('Banker · draw order by arrows and by dragging', async ({ page }) => {
   await h1(page, 'Members & draw order');
   await press(page, 'Approve Rushane Clarke');
   await expect(page.getByText('12 of 12 hands filled')).toBeVisible();
-  await follow(page, 'Arrange order');
-  await h1(page, 'Draw order');
-  await check(page);
+  // Wider than a phone, the list of members is also where the order is set.
+  if (isPhone(page)) {
+    await follow(page, 'Arrange order');
+    await h1(page, 'Draw order');
+    await check(page);
+  }
   const row = (slot: number) => page.locator(`[data-slot="${slot}"]`);
 
-  await press(page, 'Move Andre Thompson, slot 5');
-  await check(page);
+  if (isPhone(page)) {
+    await press(page, 'Move Andre Thompson, slot 5');
+    await check(page);
+  }
   await press(page, 'Move Andre Thompson down');
   await expect(row(6)).toContainText('Andre Thompson');
   await expect(page.getByRole('button', { name: 'Move Andre Thompson down' })).toBeFocused();
@@ -210,7 +234,7 @@ test('Banker · draw order by arrows and by dragging', async ({ page }) => {
   await page.mouse.up();
   await expect(row(8)).toContainText('Devon Edwards');
 
-  await press(page, 'Save draw order');
+  if (isPhone(page)) await press(page, 'Save draw order');
   await h1(page, 'Members & draw order');
   await expect(page.getByRole('main')).toContainText(/08\s*AUG\s*Devon Edwards/i);
 });

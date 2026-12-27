@@ -7,16 +7,23 @@ const palettes = readPalettes(css);
 
 /** Every text colour and the backgrounds it is used on. */
 const TEXT: Record<string, string[]> = {
-  'ink-primary': ['bg-canvas', 'bg-surface', 'bg-sunken', 'bg-selected', 'status-late-tint'],
-  'ink-secondary': ['bg-canvas', 'bg-surface', 'bg-sunken'],
+  'ink-primary': [
+    'bg-canvas',
+    'bg-surface',
+    'bg-sunken',
+    'bg-selected',
+    'status-late-tint',
+    'accent-tint',
+  ],
+  'ink-secondary': ['bg-canvas', 'bg-surface', 'bg-sunken', 'accent-tint'],
   'ink-tertiary': ['bg-surface'],
   'ink-inverse': ['ink-primary'],
-  'accent-text': ['bg-canvas', 'bg-surface', 'bg-sunken'],
+  'accent-text': ['bg-canvas', 'bg-surface', 'bg-sunken', 'accent-tint'],
   'hero-ink': ['hero-base', 'hero-raised'],
   'hero-ink-muted': ['hero-base', 'hero-raised'],
   'hero-on-action': ['hero-action'],
   'status-paid': ['status-paid-tint', 'bg-surface', 'bg-canvas'],
-  'status-pending': ['status-pending-tint'],
+  'status-pending': ['status-pending-tint', 'bg-surface'],
   'status-due': ['status-due-tint'],
   'status-late': ['status-late-tint', 'bg-surface', 'bg-canvas'],
   'status-default': ['status-default-fill', 'status-paid-fill'],

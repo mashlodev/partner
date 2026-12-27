@@ -54,6 +54,10 @@ const SENTENCES: Readonly<Record<PortErrorCode, Sentence>> = {
   HANDS_INVALID: 'Choose a number of hands that fits this partner.',
   DATE_INVALID: 'Choose a date.',
   DAY_INVALID: 'Choose a day from 1 to 31.',
+  DUE_DAY_TOO_SOON:
+    'The first throw on the new days would be due before this month’s draw. Choose a later due day.',
+  NO_MONTHS_LEFT: 'This is the last month, so there’s no later month to change.',
+  NOTHING_CHANGED: 'Nothing is different yet. Change something, then save.',
   GRACE_INVALID: 'Choose from 0 to 27 days of grace.',
   FEE_INVALID: 'Enter a fee that is more than zero and less than the pot.',
   LOCKED_SLOTS_INVALID: 'You can’t lock more slots than there are hands.',

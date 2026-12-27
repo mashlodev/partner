@@ -73,7 +73,7 @@ export function GalleryPage() {
   const [count, setCount] = useState(12);
   const [code, setCode] = useState('K7M');
   return (
-    <main className={styles.page}>
+    <main id="main" tabIndex={-1} className={styles.page}>
       <h1 className={styles.title}>Components</h1>
       <p className={styles.note}>Sample data. All names are made up.</p>
 

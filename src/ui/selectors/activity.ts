@@ -1,8 +1,8 @@
 import { addDays, jamaicaDate } from '../../core/dates';
-import type { LogEntry, PlainDate } from '../../core/types';
+import type { LogEntry, PlainDate, TermsChange } from '../../core/types';
 import type { Board } from '../../shell/dataPort';
 import type { IconName } from '../atoms';
-import { firstName, formatDate, formatMoney, formatTime } from '../format';
+import { firstName, formatDate, formatMoney, formatTime, ordinal, plural } from '../format';
 import { bankerFirstName, nameFor, periodMonth, viewerOf } from './partner';
 
 export type ActivityKind = 'throws' | 'draws' | 'changes';
@@ -128,6 +128,14 @@ function describe(board: Board, entry: LogEntry): Words {
       return change(`${who} accepted the terms`, 'check', 'paid');
     case 'update-terms':
       return change(`${by} changed the terms`, 'alert', 'accent');
+    case 'change-terms':
+      return change(
+        entry.period === undefined ? `${by} renamed the partner` : `${by} changed the terms`,
+        'alert',
+        'accent',
+      );
+    case 'update-member':
+      return change(`${by} updated ${whose} details`, 'user');
     case 'move-slot':
       return change(`${by} moved slot ${slots.join(' to slot ')}`, 'shuffle');
     case 'pair-halves':
@@ -159,9 +167,24 @@ function describe(board: Board, entry: LogEntry): Words {
   }
 }
 
+function changeText({ field, from, to }: TermsChange): string {
+  switch (field) {
+    case 'name':
+      return `${String(from)} is now ${String(to)}`;
+    case 'dueDay':
+      return `throw due ${ordinal(Number(from))} → ${ordinal(Number(to))}`;
+    case 'drawDay':
+      return `draw ${ordinal(Number(from))} → ${ordinal(Number(to))}`;
+    case 'graceDays':
+      return `grace ${String(from)} → ${plural(Number(to), 'day')}`;
+  }
+}
+
 function metaOf(board: Board, entry: LogEntry): string {
   const parts = [
-    entry.period !== undefined && periodMonth(board.partner.terms, entry.period),
+    entry.period !== undefined &&
+      `${entry.changes ? 'From ' : ''}${periodMonth(board.partner.terms, entry.period)}`,
+    ...(entry.changes?.map(changeText) ?? []),
     entry.amountMinor !== undefined && formatMoney(entry.amountMinor),
     entry.type.endsWith('swap') && entry.slots && `Slot ${entry.slots.join(' ↔ ')}`,
     entry.seed !== undefined && `Ballot number ${String(entry.seed)}`,
@@ -175,6 +198,44 @@ function dayName(date: PlainDate, today: PlainDate): string {
   return date === addDays(today, -1) ? 'Yesterday' : formatDate(date, 'full');
 }
 
+const itemOf = (board: Board, entry: LogEntry): ActivityItem => {
+  const { tone = 'plain', ...words } = describe(board, entry);
+  return {
+    id: entry.id,
+    tone,
+    ...words,
+    meta: metaOf(board, entry),
+    time: formatTime(entry.at),
+  };
+};
+
+/** The last few things that happened, across every partner on this device. */
+export function recentActivity(
+  boards: readonly Board[],
+  today: PlainDate,
+  count: number,
+): readonly ActivityItem[] {
+  return boards
+    .flatMap((board) => board.partner.log.slice(-count).map((entry) => ({ board, entry })))
+    .sort((a, b) => b.entry.at.localeCompare(a.entry.at))
+    .slice(0, count)
+    .map(({ board, entry }) => {
+      const item = itemOf(board, entry);
+      const date = jamaicaDate(entry.at);
+      return {
+        ...item,
+        id: `${board.partnerCode}-${item.id}`,
+        meta: [board.partner.terms.name, item.meta].filter(Boolean).join(' · '),
+        time:
+          date === today
+            ? item.time
+            : date === addDays(today, -1)
+              ? 'Yesterday'
+              : formatDate(date, 'day-month'),
+      };
+    });
+}
+
 /** Everything that happened, newest first, grouped by day. */
 export function activityDays(
   board: Board,
@@ -183,16 +244,9 @@ export function activityDays(
 ): ActivityDay[] {
   const days = new Map<string, ActivityItem[]>();
   for (const entry of [...board.partner.log].reverse()) {
-    const { tone = 'plain', ...words } = describe(board, entry);
-    if (filter !== 'all' && words.kind !== filter) continue;
+    const item = itemOf(board, entry);
+    if (filter !== 'all' && item.kind !== filter) continue;
     const day = dayName(jamaicaDate(entry.at), today);
-    const item = {
-      id: entry.id,
-      tone,
-      ...words,
-      meta: metaOf(board, entry),
-      time: formatTime(entry.at),
-    };
     days.set(day, [...(days.get(day) ?? []), item]);
   }
   return [...days].map(([day, items]) => ({ day, items }));

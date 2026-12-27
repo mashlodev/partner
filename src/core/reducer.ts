@@ -1,6 +1,7 @@
 import type { EventOf, EventType, Handler } from './events';
 import { findMember, hasDrawn } from './ledger';
 import { detailHandlers } from './detailEvents';
+import { changeHandlers, termsChange } from './changeEvents';
 import { runHandlers } from './runEvents';
 import { isBlank, tooLong } from './setup';
 import { setupHandlers } from './setupEvents';
@@ -53,6 +54,8 @@ const RULES: Readonly<Record<EventType, readonly [Who, readonly Partner['status'
   'replace-member': ['banker', ACTIVE],
   pause: ['banker', ACTIVE],
   resume: ['banker', ['paused']],
+  'change-terms': ['banker', ['active', 'paused']],
+  'update-member': ['banker', ['draft', 'active', 'paused', 'completed']],
   'delete-phone': ['either', ANY],
   // The handler checks that nobody needs the name any more.
   'delete-name': ['either', ANY],
@@ -71,10 +74,10 @@ function mayDo(state: Partner, event: Event): boolean {
 }
 
 /** The log is visible to everyone, so it copies named fields only. Phone numbers never reach it. */
-function logEntry(state: Partner, event: Event, now: Instant): LogEntry {
+function logEntry(before: Partner, state: Partner, event: Event, now: Instant): LogEntry {
   const about: {
     -readonly [
-      K in 'memberId' | 'period' | 'amountMinor' | 'slots' | 'reason' | 'seed'
+      K in 'memberId' | 'period' | 'amountMinor' | 'slots' | 'reason' | 'seed' | 'changes'
     ]?: LogEntry[K];
   } = {};
   if ('memberId' in event) about.memberId = event.memberId;
@@ -106,6 +109,7 @@ function logEntry(state: Partner, event: Event, now: Instant): LogEntry {
     const swap = state.swaps.find((s) => s.id === event.swapId);
     if (swap) about.slots = swap.slots;
   }
+  if (event.type === 'change-terms') Object.assign(about, termsChange(before.terms, state.terms));
   return { id: event.id, at: now, by: event.by, type: event.type, ...about };
 }
 
@@ -118,7 +122,7 @@ function settleStatus(state: Partner): Partner {
   return status === state.status ? state : { ...state, status };
 }
 
-const HANDLERS = { ...setupHandlers, ...runHandlers, ...detailHandlers };
+const HANDLERS = { ...setupHandlers, ...runHandlers, ...changeHandlers, ...detailHandlers };
 
 function handle<T extends EventType>(state: Partner, event: EventOf<T>, now: Instant) {
   const handler = HANDLERS[event.type] as unknown as Handler<T>;
@@ -141,5 +145,5 @@ export function apply(
   const change = handle(state, event, now);
   if ('error' in change) return change;
   const next = settleStatus({ ...state, ...change });
-  return { state: { ...next, log: [...state.log, logEntry(next, event, now)] } };
+  return { state: { ...next, log: [...state.log, logEntry(state, next, event, now)] } };
 }

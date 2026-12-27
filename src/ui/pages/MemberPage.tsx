@@ -1,5 +1,6 @@
-import { type FormEvent, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { type FormEvent, type ReactNode, useState } from 'react';
+import { useNavigate } from 'react-router';
+import { findMember } from '../../core/ledger';
 import { links, whatsApp } from '../../shell/links';
 import { useServices } from '../../shell/services';
 import { Button, ButtonLink, Card, StatusChip, TextField, Toggle } from '../atoms';
@@ -9,7 +10,7 @@ import { Amount, Hint, ListRow, Notice, StatTile } from '../molecules';
 import { Hero, HeroStats, HeroText, ReasonSheet, Sheet } from '../organisms';
 import { type MemberView, memberView } from '../selectors/member';
 import { bankerFirstName, nextThrow, viewerOf } from '../selectors/partner';
-import { type PartnerContext, MessageScreen, PartnerScreen } from '../templates/PartnerScreen';
+import type { PartnerContext } from '../templates/PartnerScreen';
 import { Screen } from '../templates/Screen';
 import { Section, TopBar } from '../templates/TopBar';
 import { ShareCode } from './ShareCode';
@@ -120,9 +121,13 @@ function ReplaceSheet({ member, sender, onClose, onDone }: ReplaceProps) {
   );
 }
 
-function MemberDetail(context: PartnerContext) {
+/** Everything the banker can see and do about one member. Fills a phone's screen, or a panel. */
+export function MemberDetail({
+  id,
+  top,
+  ...context
+}: PartnerContext & { readonly id: string; readonly top?: ReactNode }) {
   const { board, code, today, sender } = context;
-  const { id = '' } = useParams();
   const navigate = useNavigate();
   const [showing, setShowing] = useState<'replace' | 'default' | null>(null);
   const [reversing, setReversing] = useState<string | null>(null);
@@ -131,12 +136,10 @@ function MemberDetail(context: PartnerContext) {
 
   if (!member)
     return (
-      <MessageScreen
-        title="Member not found"
-        text="They may have been removed from this partner."
-        href={links.board(code)}
-        action="Back to the board"
-      />
+      <>
+        {top}
+        <Hint>We can’t find them. They may have been removed from this partner.</Hint>
+      </>
     );
   const { send, busy, error } = sender;
   const first = firstName(member.name);
@@ -151,14 +154,9 @@ function MemberDetail(context: PartnerContext) {
   };
 
   return (
-    <Screen title={member.name} nav={{ current: 'partners', partnerCode: code }}>
+    <>
       <Hero align="start">
-        <TopBar
-          title={member.name}
-          backHref={links.board(code)}
-          backLabel="Back to the board"
-          tone="hero"
-        />
+        {top}
         <div className={styles.top}>
           <div>
             <HeroText>
@@ -275,7 +273,7 @@ function MemberDetail(context: PartnerContext) {
           icon="lock"
           tone="sunken"
           title={isMe ? 'My details' : 'Their details'}
-          meta="See or delete the name and phone number"
+          meta="Edit or delete the name and phone number"
           href={links.details(code, id)}
           chevron
         />
@@ -335,10 +333,28 @@ function MemberDetail(context: PartnerContext) {
           }}
         />
       )}
-    </Screen>
+    </>
   );
 }
 
-export const MemberPage = () => (
-  <PartnerScreen bankerOnly>{(context) => <MemberDetail {...context} />}</PartnerScreen>
-);
+/** One member on a phone, where there is no room for the board beside them. */
+export function MemberScreen({ id, ...context }: PartnerContext & { readonly id: string }) {
+  const { board, code } = context;
+  const name = findMember(board.partner, id)?.name ?? 'Member not found';
+  return (
+    <Screen title={name} nav={{ current: 'partners', partnerCode: code }}>
+      <MemberDetail
+        {...context}
+        id={id}
+        top={
+          <TopBar
+            title={name}
+            backHref={links.board(code)}
+            backLabel="Back to the board"
+            tone={memberView(board.partner, id, context.today) ? 'hero' : 'surface'}
+          />
+        }
+      />
+    </Screen>
+  );
+}

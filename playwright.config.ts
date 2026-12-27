@@ -23,10 +23,17 @@ export default defineConfig({
     actionTimeout: 5_000,
     serviceWorkers: 'block',
   },
+  // One of each layout, plus the narrowest screen and dark mode.
   projects: [
-    { name: 'desktop', use: chrome },
+    { name: 'phone', use: { ...chrome, viewport: { width: 390, height: 844 } } },
     { name: 'narrow-320', use: { ...chrome, viewport: { width: 320, height: 640 } } },
-    { name: 'dark', use: { ...chrome, colorScheme: 'dark' } },
+    { name: 'tablet-portrait', use: { ...chrome, viewport: { width: 834, height: 1194 } } },
+    { name: 'tablet-landscape', use: { ...chrome, viewport: { width: 1194, height: 834 } } },
+    { name: 'desktop', use: { ...chrome, viewport: { width: 1440, height: 900 } } },
+    {
+      name: 'dark',
+      use: { ...chrome, viewport: { width: 1440, height: 900 }, colorScheme: 'dark' },
+    },
   ],
   webServer: {
     command: `npm run preview -- --port ${port} --strictPort${onServer ? ' --outDir dist-server' : ''}`,

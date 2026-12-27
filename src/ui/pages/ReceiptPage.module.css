@@ -53,3 +53,23 @@
   color: var(--ink-secondary);
   font-size: var(--text-sm);
 }
+
+/* Under the ticket, on a card of its own so the words have something behind them. */
+.actions {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.875rem;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+
+.actions .said:empty {
+  min-height: 0;
+  margin-top: -0.25rem;
+}
+
+@media print {
+  .actions {
+    display: none;
+  }
+}

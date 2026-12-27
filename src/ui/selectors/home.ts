@@ -2,7 +2,11 @@ import { currentPeriod } from '../../core/dates';
 import { memberStatus, periodSummary } from '../../core/status';
 import type { PlainDate } from '../../core/types';
 import type { Board } from '../../shell/dataPort';
-import type { ChipStatus } from '../atoms';
+import { formatPartnerCode } from '../../core/codes';
+import type { SavedPartner } from '../../shell/device';
+import { links } from '../../shell/links';
+import type { BoardState } from '../../shell/services';
+import type { ChipStatus, IconName } from '../atoms';
 import { formatDate, formatMoney, plural } from '../format';
 import {
   type NextThrow,
@@ -78,6 +82,103 @@ export function partnerRow(board: Board, today: PlainDate): PartnerRow {
         chipFor(memberStatus(partner, me.id, period, today)))
       : undefined,
   };
+}
+
+export interface PartnerLink {
+  readonly partnerCode: string;
+  readonly name: string;
+  readonly href: string;
+  readonly icon: IconName;
+  /** Everything else, once the partner has loaded. */
+  readonly row?: PartnerRow;
+  readonly problem?: string;
+}
+
+const ICONS = { member: 'users', banker: 'wallet', starting: 'calendar' } as const;
+
+/** Where one saved partner opens, whatever state it is in. Used by Home and the sidebar. */
+export function partnerLink(
+  { partnerCode }: SavedPartner,
+  result: BoardState | undefined,
+  today: PlainDate,
+): PartnerLink {
+  if (result?.state !== 'ready')
+    return {
+      partnerCode,
+      name: formatPartnerCode(partnerCode),
+      href: links.partner(partnerCode),
+      icon: 'users',
+      problem: result?.state === 'refused' ? 'Couldn’t open. Tap to see why' : 'Loading…',
+    };
+  const row = partnerRow(result.board, today);
+  const isBanker = row.role === 'Banker';
+  return {
+    partnerCode,
+    name: row.name,
+    href: !isBanker
+      ? links.partner(partnerCode)
+      : row.kind === 'starting'
+        ? links.setup(3, partnerCode)
+        : links.board(partnerCode),
+    icon: ICONS[row.kind],
+    row,
+  };
+}
+
+export const readyBoards = (results: readonly BoardState[]): readonly Board[] =>
+  results.flatMap((r) => (r.state === 'ready' ? [r.board] : []));
+
+/** The partner Home is about: the one with the most urgent throw, or else the first. */
+export const mainBoard = (boards: readonly Board[], today: PlainDate): Board | undefined =>
+  mostUrgent(boards, today)?.board ?? boards[0];
+
+export interface SearchResult {
+  readonly key: string;
+  readonly icon: IconName;
+  readonly title: string;
+  readonly meta: string;
+  readonly href: string;
+}
+
+/** Partners and members whose name has these letters in it. */
+export function searchPartners(
+  boards: readonly Board[],
+  text: string,
+  today: PlainDate,
+): readonly SearchResult[] {
+  const wanted = text.trim().toLowerCase();
+  if (!wanted) return [];
+  const has = (name: string) => name.toLowerCase().includes(wanted);
+  const partners = boards.flatMap((board): SearchResult[] => {
+    const row = partnerRow(board, today);
+    if (!has(row.name)) return [];
+    const { partnerCode } = board;
+    const { icon, href } = partnerLink(
+      { partnerCode, role: board.viewer.role },
+      { state: 'ready', board },
+      today,
+    );
+    return [{ key: partnerCode, icon, title: row.name, meta: row.meta, href }];
+  });
+  const members = boards.flatMap(({ partner, partnerCode, viewer }) =>
+    currentMembers(partner)
+      .filter((member) => has(member.name))
+      .map((member): SearchResult => ({
+        key: `${partnerCode}-${member.id}`,
+        icon: 'user',
+        title: member.name,
+        meta: partner.terms.name,
+        href:
+          partner.status === 'draft'
+            ? viewer.role === 'banker'
+              ? links.setup(3, partnerCode)
+              : links.partner(partnerCode)
+            : viewer.role === 'banker'
+              ? links.member(partnerCode, member.id)
+              : links.board(partnerCode),
+      })),
+  );
+  return [...partners, ...members].slice(0, 12);
 }
 
 export interface HomeHero {

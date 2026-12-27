@@ -1,0 +1,49 @@
+.skip {
+  position: absolute;
+  top: 0.5rem;
+  left: 50%;
+  z-index: 2;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-full);
+  background: var(--ink-primary);
+  color: var(--ink-inverse);
+  transform: translate(-50%, -200%);
+}
+
+.skip:focus {
+  transform: translate(-50%, 0);
+}
+
+.body {
+  min-width: 0;
+}
+
+@media (min-width: 48rem) {
+  .shell {
+    max-width: 100rem;
+    margin: 0 auto;
+    padding: 1.5rem;
+  }
+
+  .withSide {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+
+  .withSide > .body {
+    flex: 1;
+  }
+}
+
+@media (min-width: 80rem) {
+  .shell {
+    padding: 1rem;
+  }
+}
+
+@media print {
+  .shell {
+    padding: 0;
+  }
+}

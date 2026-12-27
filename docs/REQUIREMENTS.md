@@ -208,6 +208,14 @@ The banker chooses one before the partner moves to **Ready**:
 - Confirmed throws and paid-out draws are never edited. They're corrected with a reversing entry that carries a reason.
 - The audit log is append-only and visible to every member of the partner.
 
+### BR-10 Changes after the start
+While a partner is **Active** or paused, the banker can still change:
+- The partner's name, at once
+- The throw due day, draw day and grace days, from the next month. The current month and every month before it keep the days they had. Members are asked to accept the new days
+- A member's name and phone number, and turn "uses the app" on for someone who didn't have it
+
+Every change is in the audit log, without the phone number. The hand amount, number of hands, currency, fee, start date, draw-order method and past months can't change, because money has already moved under them. Swaps (BR-6) and replacements (BR-7) are the only ways to change who draws when.
+
 ---
 
 ## 6. Functional requirements
@@ -254,6 +262,7 @@ Priority uses MoSCoW: **M**ust, **S**hould, **C**ould, **W**on't (this release).
 | FR-27 | Replace a defaulting member. No removal without a replacement once the partner has started (BR-7) | M |
 | FR-28 | Pause or resume a partner, with a reason | S |
 | FR-29 | Show arrears and the effect on each member's draw | M |
+| FR-29a | Banker edits the partner and its members' details after the start, within BR-10, and sees which month new days start before saving | M |
 
 ### 6.4 Member experience
 | ID | Requirement | Pri |
@@ -339,6 +348,7 @@ Priority uses MoSCoW: **M**ust, **S**hould, **C**ould, **W**on't (this release).
 | NFR-52 | WCAG 2.2 AA. Readable at 200% text size. Status shown by label and icon, never by colour alone |
 | NFR-53 | Plain Jamaican English using the terms in §1. Amounts in J$ with thousands separators. Dates shown as "25 Jan 2027" |
 | NFR-54 | A new banker can set up a 12-hand partner in under 5 minutes, and a member can record a throw in 3 taps or fewer |
+| NFR-56 | One app at every width: bottom tabs and sheets on a phone, a rail and drawers from 768px, panels beside the content from 1024px, and a sidebar and tables from 1280px. Reflows at 320px |
 | NFR-55 | Compact, information-dense layout. No oversized type or padded cards |
 
 ### 7.6 Maintainability and operations

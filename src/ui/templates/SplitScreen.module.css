@@ -1,0 +1,13 @@
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 37.5rem) minmax(30rem, 1fr);
+  gap: 1rem;
+}
+
+.side {
+  display: grid;
+  grid-template-columns: minmax(0, 30rem);
+  gap: 1rem;
+  align-content: center;
+  justify-content: center;
+}

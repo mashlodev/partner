@@ -1,4 +1,5 @@
 import { Avatar, Button, type ChipStatus, StatusChip } from '../atoms';
+import { classes } from '../classes';
 import styles from './Row.module.css';
 
 interface MemberRowProps {
@@ -12,6 +13,8 @@ interface MemberRowProps {
   readonly href?: string | undefined;
   /** Shows a Confirm button in place of the status. For the banker, on pending throws. */
   readonly onConfirm?: (() => void) | undefined;
+  /** Its details are open beside the list. */
+  readonly isSelected?: boolean;
 }
 
 /** Molecule. One member's throw on the board. */
@@ -23,15 +26,16 @@ export function MemberRow({
   status,
   href,
   onConfirm,
+  isSelected = false,
 }: MemberRowProps) {
   return (
-    <div className={styles.row}>
+    <div className={classes(styles.row, isSelected && styles.selected)}>
       <Avatar name={fullName ?? name} />
       <span className={styles.main}>
         {href === undefined ? (
           <span className={styles.title}>{name}</span>
         ) : (
-          <a href={href} className={styles.nameLink}>
+          <a href={href} aria-current={isSelected ? 'true' : undefined} className={styles.nameLink}>
             {name}
           </a>
         )}

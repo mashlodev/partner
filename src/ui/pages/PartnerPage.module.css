@@ -139,3 +139,173 @@
   margin: 0;
   font-size: var(--text-md);
 }
+
+.layout,
+.lead,
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.panel {
+  gap: 0.5rem;
+  padding: 0.25rem;
+}
+
+.potLine,
+.panelTop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.panelTop {
+  align-items: center;
+}
+
+.panelTitle,
+.month,
+.thrownText {
+  margin: 0;
+}
+
+.panelTitle {
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.thrown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  padding: 0.6875rem 0;
+}
+
+.thrown + .thrown {
+  border-top: 1px solid var(--line-default);
+}
+
+.thrown > :first-child {
+  flex: 1 1 8rem;
+}
+
+.month {
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+.thrownText {
+  color: var(--ink-secondary);
+  font-size: var(--text-sm);
+}
+
+.receipt {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-compact);
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.short {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  padding: 0.3125rem 0;
+}
+
+.shortMine {
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--radius-md);
+  background: var(--accent-tint);
+}
+
+.shortNumber {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.875rem;
+  height: 1.875rem;
+  border: 2px solid transparent;
+  border-radius: 0.5625rem;
+  background: var(--bg-sunken);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.numberNext {
+  background: var(--ink-primary);
+  color: var(--ink-inverse);
+}
+
+.numberMine {
+  border-color: var(--accent-fill);
+  background: var(--bg-surface);
+  color: var(--accent-text);
+}
+
+.shortName {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+.hasDrawn,
+.shortMonth,
+.shortState {
+  color: var(--ink-secondary);
+}
+
+.shortMonth {
+  font-size: var(--text-sm);
+}
+
+.shortState {
+  min-width: 4rem;
+  font-size: var(--text-xs);
+  text-align: end;
+}
+
+.shortState.stateDrawn {
+  color: var(--status-paid);
+}
+
+.shortState.soon {
+  color: var(--accent-text);
+}
+
+@media (min-width: 48rem) {
+  .layout {
+    grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr));
+  }
+
+  .lead {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 80rem) {
+  .layout {
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr) 25rem;
+  }
+
+  .lead,
+  .throws {
+    grid-column: 1;
+  }
+
+  .slots {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+}

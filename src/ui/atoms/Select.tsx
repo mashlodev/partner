@@ -8,13 +8,29 @@ interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'id'
   readonly label: string;
   readonly options: readonly { readonly value: string; readonly label: string }[];
   readonly error?: string | undefined;
+  /** A pill for toolbars, with the label only read out. */
+  readonly compact?: boolean;
 }
 
 /** Atom. A native list to choose from, so it opens the phone's own picker. */
-export function Select({ label, options, error, className, ...select }: SelectProps) {
+export function Select({
+  label,
+  options,
+  error,
+  compact = false,
+  className,
+  ...select
+}: SelectProps) {
   const id = useId();
   return (
-    <div className={classes(styles.field, error !== undefined && styles.invalid, className)}>
+    <div
+      className={classes(
+        styles.field,
+        compact && styles.compact,
+        error !== undefined && styles.invalid,
+        className,
+      )}
+    >
       <div className={styles.top}>
         <label htmlFor={id} className={styles.label}>
           {label}

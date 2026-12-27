@@ -292,6 +292,45 @@ export function dataPortContract(name: string, start: () => Harness): void {
       );
     });
 
+    it('lets the banker change the name, the days and a member once it has started', async () => {
+      await add('kemar', 'Kemar Williams');
+      const change = {
+        type: 'change-terms',
+        name: 'Head Office Partner',
+        dueDay: 20,
+        drawDay: 25,
+        graceDays: 2,
+      } as const;
+      expect((await refused(marcia.send(banker, id(), change))).code).toBe('WRONG_STATUS');
+      await ok(marcia.send(banker, id(), { type: 'start' }));
+      expect((await refused(devon.send(asDevon(), id(), change))).code).toBe('NOT_ALLOWED');
+      const { board } = await ok(marcia.send(banker, id(), change));
+      expect(board.partner.terms).toMatchObject({
+        name: 'Head Office Partner',
+        dueDay: 20,
+        drawDay: 25,
+        graceDays: 2,
+        // The month it is now keeps the days it had.
+        earlier: [{ through: 1, dueDay: 28, drawDay: 30, graceDays: 3 }],
+      });
+      const fixed = await ok(
+        marcia.send(banker, id(), {
+          type: 'update-member',
+          memberId: 'devon',
+          name: 'Devon Edwardes',
+          phone: '876-555-0177',
+          hasApp: true,
+        }),
+      );
+      expect(fixed.board.partner.members.find((m) => m.id === 'devon')?.name).toBe(
+        'Devon Edwardes',
+      );
+      // Members see the new name, and never someone else's number.
+      const seen = JSON.stringify(await ok(devon.getBoard(asDevon())));
+      expect(seen).toContain('Devon Edwardes');
+      expect(seen).not.toContain('876-555-0142');
+    });
+
     it('refuses text that is too long and names the field', async () => {
       const long = { name: 'x'.repeat(81), halves: 2 };
       expect(await refused(devon.requestJoin(id(), partnerCode, long))).toEqual({

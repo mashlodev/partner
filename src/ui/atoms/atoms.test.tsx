@@ -20,7 +20,7 @@ import {
 
 describe('Icon', () => {
   it('has every icon in the design, and is hidden from screen readers', () => {
-    expect(ICON_NAMES).toHaveLength(38);
+    expect(ICON_NAMES).toHaveLength(39);
     const { container } = render(<Icon name="check" />);
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
   });

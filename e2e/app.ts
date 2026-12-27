@@ -47,6 +47,26 @@ export const press = (within: Page | Locator, name: string | RegExp) =>
 export const follow = (within: Page | Locator, name: string | RegExp) =>
   within.getByRole('link', { name, exact: typeof name === 'string' }).click();
 
+const widthOf = (page: Page) => page.viewportSize()!.width;
+export const isPhone = (page: Page) => widthOf(page) < 768;
+/** Panels are part of the page from here up, and dialogs on anything narrower. */
+export const hasSidePanel = (page: Page) => widthOf(page) >= 1024;
+export const isDesktop = (page: Page) => widthOf(page) >= 1280;
+export const inMain = (page: Page) => page.getByRole('main');
+
+/** A panel beside the content, or the dialog that stands in for it on a smaller screen. */
+export const panel = (page: Page, name?: string | RegExp) =>
+  page.getByRole(hasSidePanel(page) ? 'region' : 'dialog', name === undefined ? {} : { name });
+/** The throw being confirmed. A phone's sheet is named after the person. */
+export const confirming = (page: Page, person: string) =>
+  panel(page, isPhone(page) ? person : 'Confirm throw');
+
+/** A receipt fills a phone's screen, and opens over the page on anything wider. */
+export const receipt = (page: Page, name: string) =>
+  isPhone(page) ? h1(page, name) : expect(page.getByRole('dialog', { name })).toBeVisible();
+export const closeReceipt = (page: Page) =>
+  isPhone(page) ? follow(page, 'Close') : press(page.getByRole('dialog'), 'Close');
+
 /** What every screen must pass: axe, no sideways scrolling, and one main heading. */
 export async function check(page: Page) {
   await page.evaluate(() =>

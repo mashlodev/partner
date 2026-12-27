@@ -1,4 +1,5 @@
 import * as fc from 'fast-check';
+import { daysIn } from '../dates';
 import { createPartner } from '../reducer';
 import type { EventBody, Partner, Terms } from '../types';
 import { BANKER, NOW, OFFICE_TERMS, step } from './officePartner';
@@ -135,6 +136,28 @@ export function toBody(
     },
     { type: c % 2 === 0 ? 'pause' : 'resume', reason },
     { type: 'resume' },
+    {
+      type: 'change-terms',
+      name: c % 5 === 0 ? s.terms.name : ` Partner ${String(c)}`,
+      // Often the days it already has, or the ones it had before.
+      ...(b % 3 === 0
+        ? daysIn(s.terms, 1)
+        : { dueDay: 1 + (a % 31), drawDay: 1 + (b % 31), graceDays: c % 29 }),
+    },
+    {
+      type: 'change-terms',
+      name: s.terms.name,
+      dueDay: s.terms.dueDay,
+      drawDay: s.terms.drawDay,
+      graceDays: c % 10,
+    },
+    {
+      type: 'update-member',
+      memberId: member.id,
+      name: c % 4 === 0 ? member.name : c % 9 === 0 ? ' ' : `Renamed ${String(c)} `,
+      ...(b % 3 !== 0 && { phone: `876-555-0${String(100 + (b % 900))}` }),
+      hasApp: c % 2 === 0,
+    },
     { type: 'delete-phone', memberId: member.id },
     { type: 'delete-name', memberId: member.id },
   ];

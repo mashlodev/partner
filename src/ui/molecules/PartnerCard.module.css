@@ -1,0 +1,85 @@
+.card {
+  display: grid;
+  grid-template-areas:
+    'tile tag'
+    'name name'
+    'meta meta'
+    'end end';
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 0.125rem 0.75rem;
+  height: 100%;
+  padding: 1rem 1.125rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .card:hover {
+    border-color: var(--line-control);
+  }
+}
+
+.tile {
+  display: flex;
+  grid-area: tile;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 0.625rem;
+  border-radius: var(--radius-tile);
+  background: var(--bg-sunken);
+}
+
+.ink {
+  background: var(--ink-primary);
+  color: var(--ink-inverse);
+}
+
+.tag {
+  grid-area: tag;
+  justify-self: end;
+}
+
+.name {
+  grid-area: name;
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.meta {
+  grid-area: meta;
+  color: var(--ink-secondary);
+  font-size: var(--text-sm);
+}
+
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: end;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 1.5rem;
+  margin-top: 0.625rem;
+}
+
+.amount {
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+.note {
+  color: var(--ink-secondary);
+  font-size: var(--text-sm);
+}
+
+@media (forced-colors: active) {
+  .card {
+    border-color: LinkText;
+  }
+}

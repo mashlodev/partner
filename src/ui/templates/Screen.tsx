@@ -1,9 +1,11 @@
 import { type ReactNode, createContext, useContext, useEffect, useRef } from 'react';
+import { classes } from '../classes';
 import { formatDate, formatTime } from '../format';
 import { jamaicaDate } from '../../core/dates';
 import type { Instant } from '../../core/types';
 import { Hint } from '../molecules';
 import { BottomNav, type Tab } from '../organisms';
+import { useBreakpoint } from '../useBreakpoint';
 import styles from './Screen.module.css';
 
 interface ScreenProps {
@@ -12,6 +14,9 @@ interface ScreenProps {
   readonly children: ReactNode;
   /** The main action, kept at the bottom of the screen. */
   readonly footer?: ReactNode;
+  /** wide: uses all the room beside the rail or sidebar, in place of one centred column. */
+  readonly layout?: 'form' | 'wide';
+  /** The tab this screen belongs to. Only main screens show tabs on a phone. */
   readonly nav?: { readonly current: Tab; readonly partnerCode: string } | undefined;
 }
 
@@ -21,9 +26,10 @@ export const OfflineContext = createContext<Instant | null>(null);
 /** False until the first screen is up. Focus only moves when someone goes from one to another. */
 let hasShownOne = false;
 
-/** Template. One column that fits a 320px phone, with a main landmark and a way to skip to it. */
-export function Screen({ title, children, footer, nav }: ScreenProps) {
+/** Template. One column that fits a 320px phone, in the main landmark. */
+export function Screen({ title, children, footer, nav, layout = 'form' }: ScreenProps) {
   const main = useRef<HTMLElement>(null);
+  const size = useBreakpoint();
   const since = useContext(OfflineContext);
 
   useEffect(() => {
@@ -55,17 +61,7 @@ export function Screen({ title, children, footer, nav }: ScreenProps) {
   });
 
   return (
-    <div className={styles.screen}>
-      <a
-        href="#main"
-        className={styles.skip}
-        onClick={(event) => {
-          event.preventDefault();
-          main.current?.focus();
-        }}
-      >
-        Skip to main content
-      </a>
+    <div className={classes(styles.screen, layout === 'wide' && styles.wide)}>
       <main ref={main} id="main" tabIndex={-1} className={styles.main}>
         {since !== null && (
           <div role="status">
@@ -78,7 +74,7 @@ export function Screen({ title, children, footer, nav }: ScreenProps) {
         <div className={styles.content}>{children}</div>
         {footer && <div className={styles.footer}>{footer}</div>}
       </main>
-      {nav && <BottomNav {...nav} />}
+      {nav && size === 'phone' && <BottomNav {...nav} />}
     </div>
   );
 }

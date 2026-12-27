@@ -48,3 +48,114 @@
   border: 1px dashed var(--line-control);
   border-radius: var(--radius-card);
 }
+
+.search {
+  width: 18.75rem;
+}
+
+.grid,
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.grid {
+  gap: 1rem;
+}
+
+.panel {
+  gap: 0.75rem;
+  padding: 0.25rem;
+}
+
+.panelTop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panelTitle,
+.collected,
+.drawer {
+  margin: 0;
+}
+
+.panelTitle {
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.quiet,
+.collected {
+  color: var(--ink-secondary);
+  font-size: var(--text-sm);
+}
+
+.collected strong {
+  margin-inline-end: 0.25rem;
+  color: var(--ink-primary);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.drawer {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line-default);
+  font-size: var(--text-md);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+
+.addCard {
+  display: grid;
+  gap: 0.5rem;
+  align-content: center;
+  height: 100%;
+  padding: 1rem;
+  border: 1px dashed var(--line-control);
+  border-radius: var(--radius-card);
+}
+
+/* Two columns that line up: the hero with the month, and the partners with what happened. */
+@media (min-width: 64rem) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr) 19rem;
+  }
+
+  .hero,
+  .partners {
+    grid-column: 1;
+  }
+
+  .month,
+  .recent {
+    grid-column: 2;
+  }
+
+  .hero > *,
+  .month > * {
+    height: 100%;
+  }
+}
+
+@media (min-width: 80rem) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr) 23.75rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .next {
+    justify-items: start;
+  }
+}
